@@ -92,10 +92,17 @@ enum SubscriptionState {
   DELETING
 }
 
-/// Genre d'une ligne du registre : paiement reçu, ou jours offerts.
+/// Genre d'une ligne du registre : paiement reçu, jours offerts, ou visio activée en cours de période.
 enum SubscriptionEntryKind {
   PAYMENT
   EXTENSION
+  VIDEO_ACTIVATED
+}
+
+/// Formule payée (décision 59). Celle du jour se calcule depuis le registre ; elle n'est enregistrée nulle part.
+enum SubscriptionPlan {
+  WITHOUT_VIDEO
+  WITH_VIDEO
 }
 
 /// Moyen de paiement. Liste à étendre par une migration (paiement en ligne, plus tard).
@@ -115,6 +122,7 @@ enum AdminActionKind {
   SECOND_FACTOR_SET_UP
   PAYMENT_RECORDED
   EXTENSION_GRANTED
+  VIDEO_ACTIVATED
   ENTRY_VOIDED
   SUSPENDED
   REACTIVATED
@@ -432,7 +440,8 @@ model ProcessedWebhook {
 // partiel des suspensions sont écrits à la main dans la migration.
 // ---------------------------------------------------------------------------------------------------
 
-/// Registre d'un abonnement : paiements notés et jours offerts. Une ligne ne se modifie pas : elle s'annule.
+/// Registre d'un abonnement : paiements notés, jours offerts et activations de la visio.
+/// Une ligne ne se modifie pas : elle s'annule.
 model SubscriptionEntry {
   id             String                @id @default(uuid()) @db.Uuid
   /// Numéro d'ordre donné par la base : le calcul applique les lignes dans cet ordre.
@@ -448,17 +457,20 @@ model SubscriptionEntry {
   /// Obligatoire quand la ligne est annulée ; vu du porteur seul.
   voidReason     String?
 
+  /// Paiement : formule cochée par le porteur, sans valeur par défaut.
+  plan           SubscriptionPlan?
   /// Paiement : 1 ou 12 mois.
   months         Int?
   amountCentimes Int?
   currency       Currency?
   method         PaymentMethod?
   /// Jour civil de réception, au Maroc.
-  receivedOn     DateTime?      @db.Date
+  receivedOn     DateTime?         @db.Date
   note           String?
 
-  /// Prolongation : 1 à 365 jours, avec un motif.
+  /// Prolongation : 1 à 365 jours.
   days   Int?
+  /// Motif d'une prolongation ou d'une activation de la visio ; vu du porteur seul.
   reason String?
 
   @@index([professionalId, number])

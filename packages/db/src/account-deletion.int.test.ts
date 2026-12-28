@@ -18,6 +18,7 @@ import {
   testAppointmentData,
   testExtensionData,
   testPaymentData,
+  testVideoActivationData,
 } from "./testing";
 import { verificationIdentifierHasher } from "./verification-identifier";
 
@@ -356,6 +357,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     async function subscribe({ id: professionalId, userId }: Professional) {
       const payment = await db.subscriptionEntry.create({
         data: testPaymentData(professionalId, {
+          plan: "WITHOUT_VIDEO",
           months: 12,
           method: "BANK_TRANSFER",
           note: "Salma B., au bureau",
@@ -365,6 +367,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         data: testPaymentData(professionalId, { voidedAt: NOW, voidReason: "Erreur sur Salma B." }),
       });
       const extension = await db.subscriptionEntry.create({ data: testExtensionData(professionalId) });
+      const activation = await db.subscriptionEntry.create({ data: testVideoActivationData(professionalId) });
       const suspension = await db.subscriptionSuspension.create({
         data: { professionalId, reason: "Demande de Salma B." },
       });
@@ -384,7 +387,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         },
       });
       await db.twoFactor.create({ data: { userId, secret: "chiffre", backupCodes: "chiffre" } });
-      return { payment, voided, extension, suspension, notice, action };
+      return { payment, voided, extension, activation, suspension, notice, action };
     }
     /** Tout ce que la base garde de cet abonné, par identifiant de ligne. */
     async function readBack(rows: Awaited<ReturnType<typeof subscribe>>) {
@@ -393,6 +396,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
         payment: await db.subscriptionEntry.findUnique(byId(rows.payment)),
         voided: await db.subscriptionEntry.findUnique(byId(rows.voided)),
         extension: await db.subscriptionEntry.findUnique(byId(rows.extension)),
+        activation: await db.subscriptionEntry.findUnique(byId(rows.activation)),
         suspension: await db.subscriptionSuspension.findUnique(byId(rows.suspension)),
         notice: await db.subscriptionNotice.findUnique(byId(rows.notice)),
         action: await db.adminAction.findUnique(byId(rows.action)),
@@ -412,6 +416,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
       payment: { ...mine.payment, professionalId: null, note: null },
       voided: { ...mine.voided, professionalId: null, voidReason: null },
       extension: null,
+      activation: null,
       suspension: null,
       notice: null,
       action: { ...mine.action, professionalId: null },
@@ -440,6 +445,85 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
     ).toEqual([payment, extension]);
     // Passage suivant, la cause levée : le compte est effacé.
     expect((await eraseDueAccountsForJob(db, minutesFromNow(10), hashIdentifier)).erasedCount).toBe(1);
+  });
+
+  it("abonnement (059-b, revue + QA) : plus aucune table ne cite la personne, ni ses textes", async () => {
+    const mark = `marque-${randomUUID()}`;
+    await db.professional.update({ where: { id: pro.id }, data: { displayName: mark } });
+    const { email } = await db.user.findUniqueOrThrow({ where: { id: pro.userId } });
+    const payment = await db.subscriptionEntry.create({ data: testPaymentData(pro.id, { note: mark }) });
+    await db.subscriptionEntry.create({
+      data: testPaymentData(pro.id, { voidedAt: NOW, voidReason: mark, note: mark }),
+    });
+    await db.subscriptionEntry.create({ data: testExtensionData(pro.id, { reason: mark }) });
+    await db.subscriptionEntry.create({ data: testVideoActivationData(pro.id, { reason: mark }) });
+    await db.subscriptionSuspension.create({ data: { professionalId: pro.id, reason: mark } });
+    await db.subscriptionNotice.create({ data: { professionalId: pro.id, kind: "OPENED", eventKey: mark } });
+    await db.adminAction.create({
+      data: {
+        kind: "PAYMENT_RECORDED",
+        actorUserId: randomUUID(),
+        professionalId: pro.id,
+        targetId: payment.id,
+      },
+    });
+    const tables = await db.$queryRaw<{ name: string }[]>`
+      SELECT "tablename" AS "name" FROM pg_tables WHERE "schemaname" = 'public'`;
+    /** Tables dont une ligne, lue en entier comme du texte, contient l'une des valeurs. */
+    async function tablesCiting(values: string[]) {
+      const found: string[] = [];
+      for (const { name } of tables) {
+        // Nom lu dans le catalogue de la base jetable.
+        const rows = await db.$queryRawUnsafe<unknown[]>(
+          `SELECT 1 FROM "${name}" t WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) v WHERE strpos(t::text, v) > 0) LIMIT 1`,
+          values,
+        );
+        if (rows.length > 0) found.push(name);
+      }
+      return found.sort();
+    }
+    const traces = [mark, email, pro.id, pro.userId];
+    // Témoin : avant l'effacement, la recherche trouve bien ces tables.
+    expect(await tablesCiting(traces)).toEqual(
+      expect.arrayContaining([
+        "AdminAction",
+        "Professional",
+        "SubscriptionEntry",
+        "SubscriptionNotice",
+        "SubscriptionSuspension",
+        "User",
+      ]),
+    );
+
+    await scope.requestAccountDeletion(NOW);
+    expect((await eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier)).erasedCount).toBe(1);
+    expect(await tablesCiting(traces)).toEqual([]);
+  });
+
+  it("abonnement (059-b, revue + QA) : une ligne notée pendant que l'effacement attend est nettoyée aussi", async () => {
+    await scope.requestAccountDeletion(NOW);
+    let erasure: ReturnType<typeof eraseDueAccountsForJob> | undefined;
+    const paymentId = await db.$transaction(async (tx) => {
+      const { id } = await tx.subscriptionEntry.create({ data: testPaymentData(pro.id, { note: "Note" }) });
+      await tx.subscriptionEntry.create({ data: testExtensionData(pro.id) });
+      erasure = eraseDueAccountsForJob(db, minutesFromNow(5), hashIdentifier);
+      // L'effacement est bien arrêté sur la ligne du professionnel, tenue par cette transaction.
+      await expect
+        .poll(async () => {
+          const [row] = await db.$queryRaw<{ count: number }[]>`
+            SELECT count(*)::int AS "count" FROM pg_stat_activity
+            WHERE "datname" = current_database() AND "wait_event_type" = 'Lock'`;
+          return row?.count;
+        })
+        .toBe(1);
+      return id;
+    });
+    expect(await erasure).toEqual({ erasedCount: 1, failedCount: 0 });
+    expect(await db.subscriptionEntry.findUniqueOrThrow({ where: { id: paymentId } })).toMatchObject({
+      professionalId: null,
+      note: null,
+    });
+    expect(await db.subscriptionEntry.count({ where: { professionalId: pro.id } })).toBe(0);
   });
 
   it("un message en échec ou sauté ne retient pas l'effacement ; sans rendez-vous, effacement au passage suivant", async () => {

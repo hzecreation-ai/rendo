@@ -97,7 +97,7 @@ export function testAppointmentData(
   };
 }
 
-/** Paiement fictif d'un mois, à noter tel quel ou à modifier (ticket 059-b). */
+/** Paiement fictif d'un mois avec visio, à noter tel quel ou à modifier (ticket 059-b). */
 export function testPaymentData(
   professionalId: string,
   overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
@@ -106,6 +106,7 @@ export function testPaymentData(
     professionalId,
     kind: "PAYMENT",
     submissionKey: randomUUID(),
+    plan: "WITH_VIDEO",
     months: 1,
     amountCentimes: 12_345,
     currency: "MAD",
@@ -126,6 +127,20 @@ export function testExtensionData(
     submissionKey: randomUUID(),
     days: 10,
     reason: "Geste commercial",
+    ...overrides,
+  };
+}
+
+/** Activation fictive de la visio en cours de période (ticket 059-b). */
+export function testVideoActivationData(
+  professionalId: string,
+  overrides: Partial<Prisma.SubscriptionEntryUncheckedCreateInput> = {},
+): Prisma.SubscriptionEntryUncheckedCreateInput {
+  return {
+    professionalId,
+    kind: "VIDEO_ACTIVATED",
+    submissionKey: randomUUID(),
+    reason: "Complément réglé",
     ...overrides,
   };
 }

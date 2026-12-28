@@ -6,6 +6,7 @@ import type {
   Locale as DomainLocale,
   ReminderKind as DomainReminderKind,
   ReminderStatus as DomainReminderStatus,
+  SubscriptionState as DomainSubscriptionState,
   UsageKind as DomainUsageKind,
 } from "@rdv/domain";
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -23,6 +24,7 @@ import {
   SubscriptionEntryKind,
   SubscriptionNoticeKind,
   SubscriptionNoticeStatus,
+  SubscriptionPlan,
   SubscriptionState,
   UsageKind,
 } from "./index";
@@ -96,6 +98,16 @@ function sortedValues(prismaEnum: Record<string, string>): string[] {
   return Object.values(prismaEnum).sort();
 }
 
+const DOMAIN_SUBSCRIPTION_STATES = {
+  NOT_OPEN: true,
+  TRIAL: true,
+  ACTIVE: true,
+  GRACE: true,
+  SUSPENDED_UNPAID: true,
+  SUSPENDED_MANUALLY: true,
+  DELETING: true,
+} satisfies Record<DomainSubscriptionState, true>;
+
 describe("types du domaine alignés sur les énumérations Prisma", () => {
   it("AppointmentMode : mêmes valeurs des deux côtés", () => {
     expectTypeOf<DomainAppointmentMode>().toEqualTypeOf<AppointmentMode>();
@@ -138,18 +150,19 @@ describe("types du domaine alignés sur les énumérations Prisma", () => {
     expectTypeOf<DomainAuthCodeMessageStatus>().toEqualTypeOf<AuthCodeMessageStatus>();
     expect(sortedKeys(DOMAIN_AUTH_CODE_MESSAGE_STATUSES)).toEqual(sortedValues(AuthCodeMessageStatus));
   });
+
+  it("SubscriptionState : mêmes valeurs des deux côtés", () => {
+    expectTypeOf<DomainSubscriptionState>().toEqualTypeOf<SubscriptionState>();
+    expect(sortedKeys(DOMAIN_SUBSCRIPTION_STATES)).toEqual(sortedValues(SubscriptionState));
+  });
 });
 
-// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). Les types du domaine arrivent avec le ticket 059-a,
-// mené en parallèle : une fois les deux fusionnés, `SubscriptionState` se compare au type du domaine comme ci-dessus.
+// Ticket 059-b : listes fixées par l'ADR 010 (parties 1, 2 et 6). `SubscriptionState` se compare au type du
+// domaine, ci-dessus ; les formules et les genres du registre suivront avec le ticket 059-q.
 describe("énumérations de l'abonnement (ADR 010)", () => {
   it.each<[string, Record<string, string>, string[]]>([
-    [
-      "SubscriptionState",
-      SubscriptionState,
-      ["NOT_OPEN", "TRIAL", "ACTIVE", "GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY", "DELETING"],
-    ],
-    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION"]],
+    ["SubscriptionEntryKind", SubscriptionEntryKind, ["PAYMENT", "EXTENSION", "VIDEO_ACTIVATED"]],
+    ["SubscriptionPlan", SubscriptionPlan, ["WITHOUT_VIDEO", "WITH_VIDEO"]],
     ["PaymentMethod", PaymentMethod, ["CASH", "BANK_TRANSFER"]],
     ["Currency", Currency, ["MAD"]],
     [
@@ -161,6 +174,7 @@ describe("énumérations de l'abonnement (ADR 010)", () => {
         "SECOND_FACTOR_SET_UP",
         "PAYMENT_RECORDED",
         "EXTENSION_GRANTED",
+        "VIDEO_ACTIVATED",
         "ENTRY_VOIDED",
         "SUSPENDED",
         "REACTIVATED",

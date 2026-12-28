@@ -5,7 +5,13 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { SlotTakenError, isSlotOverlapError } from "./errors";
 import { forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData, testExtensionData, testPaymentData } from "./testing";
+import {
+  createTestProfessional,
+  testAppointmentData,
+  testExtensionData,
+  testPaymentData,
+  testVideoActivationData,
+} from "./testing";
 
 // Tests d'intégration du schéma (ticket 002, CA1 à CA3 et CA7), sur la base jetable migrée par
 // `vitest-global-setup.ts`.
@@ -378,17 +384,23 @@ describe("contraintes d'unicité (CA3)", () => {
 describe("registre de l'abonnement (ticket 059-b, CA3)", () => {
   type EntryOverrides = Parameters<typeof testPaymentData>[1];
 
-  it("un paiement complet est accepté, au mois comme à l'année, avec ou sans note", async () => {
+  it("un paiement complet est accepté, au mois comme à l'année, sans ou avec visio, avec ou sans note", async () => {
     const { id } = await createTestProfessional(db);
     const first = await db.subscriptionEntry.create({ data: testPaymentData(id) });
     const second = await db.subscriptionEntry.create({
-      data: testPaymentData(id, { months: 12, method: "BANK_TRANSFER", note: "Reçu au bureau" }),
+      data: testPaymentData(id, {
+        plan: "WITHOUT_VIDEO",
+        months: 12,
+        method: "BANK_TRANSFER",
+        note: "Reçu au bureau",
+      }),
     });
     expect(second.number).toBeGreaterThan(first.number);
     expect(first).toMatchObject({ voidedAt: null, voidReason: null, note: null });
   });
 
   it.each<[string, EntryOverrides]>([
+    ["sans formule", { plan: null }],
     ["sans montant", { amountCentimes: null }],
     ["montant à zéro", { amountCentimes: 0 }],
     ["montant négatif", { amountCentimes: -1 }],
@@ -421,6 +433,7 @@ describe("registre de l'abonnement (ticket 059-b, CA3)", () => {
     ["sans motif", { reason: null }],
     ["motif vide", { reason: "" }],
     ["motif fait d'espaces", { reason: " \n\t " }],
+    ["avec une formule", { plan: "WITH_VIDEO" }],
     ["avec une durée", { months: 1 }],
     ["avec un montant", { amountCentimes: 100 }],
     ["avec une monnaie", { currency: "MAD" }],
@@ -432,6 +445,41 @@ describe("registre de l'abonnement (ticket 059-b, CA3)", () => {
     await expect(db.subscriptionEntry.create({ data: testExtensionData(id, overrides) })).rejects.toThrow(
       "SubscriptionEntry_extension_fields_check",
     );
+  });
+
+  it("la base ne choisit jamais la formule d'un paiement, même écrit hors de Prisma", async () => {
+    const defaults = await db.$queryRaw<{ column_default: string | null }[]>`
+      SELECT column_default FROM information_schema.columns
+      WHERE table_name = 'SubscriptionEntry' AND column_name = 'plan'`;
+    expect(defaults).toEqual([{ column_default: null }]);
+  });
+
+  it("une activation de la visio est acceptée avec son seul motif", async () => {
+    const { id } = await createTestProfessional(db);
+    await expect(db.subscriptionEntry.create({ data: testVideoActivationData(id) })).resolves.toMatchObject({
+      kind: "VIDEO_ACTIVATED",
+      plan: null,
+      amountCentimes: null,
+    });
+  });
+
+  it.each<[string, EntryOverrides]>([
+    ["sans motif", { reason: null }],
+    ["motif vide", { reason: "" }],
+    ["motif fait d'espaces", { reason: " \n\t " }],
+    ["avec une formule", { plan: "WITH_VIDEO" }],
+    ["avec une durée", { months: 1 }],
+    ["avec un montant", { amountCentimes: 100 }],
+    ["avec une monnaie", { currency: "MAD" }],
+    ["avec un moyen", { method: "CASH" }],
+    ["avec une date de réception", { receivedOn: at("2030-05-02T00:00:00Z") }],
+    ["avec une note", { note: "Note" }],
+    ["avec des jours offerts", { days: 10 }],
+  ])("une activation de la visio est refusée : %s", async (_label, overrides) => {
+    const { id } = await createTestProfessional(db);
+    await expect(
+      db.subscriptionEntry.create({ data: testVideoActivationData(id, overrides) }),
+    ).rejects.toThrow("SubscriptionEntry_video_activated_fields_check");
   });
 
   it("une même clé d'envoi ne note qu'une ligne, même en deux envois simultanés", async () => {
@@ -466,6 +514,7 @@ describe("registre de l'abonnement (ticket 059-b, CA3)", () => {
       { ...testPaymentData(""), ...orphan, note: "Note" },
       { ...testPaymentData(""), ...orphan, voidedAt: new Date(), voidReason: "Erreur" },
       { ...testExtensionData(""), ...orphan },
+      { ...testVideoActivationData(""), ...orphan },
     ]) {
       await expect(db.subscriptionEntry.create({ data })).rejects.toThrow(
         "SubscriptionEntry_erased_account_check",

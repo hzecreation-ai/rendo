@@ -3,6 +3,7 @@
 //
 // Ne lit ni `Client` ni `Appointment`. L'appelant a déjà vérifié de quel professionnel il s'agit.
 import type { DbClient } from "./client";
+import type { SubscriptionEntryKind, SubscriptionPlan } from "./generated/prisma/client";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,11 +21,14 @@ export type SubscriptionEntryFacts = {
 } & (
   | {
       kind: "PAYMENT";
+      plan: SubscriptionPlan;
       months: 1 | 12;
       /** Jour civil de réception : minuit UTC de ce jour, en millisecondes (`CalendarDay` de `@rdv/domain`). */
       receivedOn: number;
     }
   | { kind: "EXTENSION"; days: number }
+  /** Visio activée en cours de période. */
+  | { kind: "VIDEO_ACTIVATED" }
 );
 
 export type StoredSubscriptionFacts = {
@@ -41,9 +45,10 @@ export type StoredSubscriptionFacts = {
 type EntryRow = {
   id: string;
   number: number;
-  kind: "PAYMENT" | "EXTENSION";
+  kind: SubscriptionEntryKind;
   recordedAt: Date;
   voidedAt: Date | null;
+  plan: SubscriptionPlan | null;
   months: number | null;
   receivedOn: Date | null;
   days: number | null;
@@ -51,13 +56,15 @@ type EntryRow = {
 
 /** Les contraintes de la base garantissent les champs de chaque genre ; une ligne incohérente arrête la lecture. */
 function toEntryFacts(row: EntryRow): SubscriptionEntryFacts {
-  const { id, number, recordedAt, voidedAt, months, receivedOn, days } = row;
-  if (row.kind === "PAYMENT" && (months === 1 || months === 12) && receivedOn !== null) {
-    return { id, number, recordedAt, voidedAt, kind: "PAYMENT", months, receivedOn: receivedOn.getTime() };
+  const { id, number, recordedAt, voidedAt, plan, months, receivedOn, days } = row;
+  const common = { id, number, recordedAt, voidedAt };
+  if (row.kind === "PAYMENT" && plan !== null && (months === 1 || months === 12) && receivedOn !== null) {
+    return { ...common, kind: "PAYMENT", plan, months, receivedOn: receivedOn.getTime() };
   }
   if (row.kind === "EXTENSION" && days !== null) {
-    return { id, number, recordedAt, voidedAt, kind: "EXTENSION", days };
+    return { ...common, kind: "EXTENSION", days };
   }
+  if (row.kind === "VIDEO_ACTIVATED") return { ...common, kind: "VIDEO_ACTIVATED" };
   throw new Error("Ligne du registre d'abonnement incohérente.");
 }
 
@@ -80,6 +87,7 @@ export async function loadSubscriptionFacts(
           kind: true,
           recordedAt: true,
           voidedAt: true,
+          plan: true,
           months: true,
           receivedOn: true,
           days: true,
