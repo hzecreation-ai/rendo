@@ -11,7 +11,9 @@ import {
 import { type EmailMessage, type EmailSender, EmailSendError } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ActionOutcome, AdminActionDependencies } from "./action-flow";
+import { planText } from "./action-labels";
 import type { PaymentState, VoidState } from "./action-state";
+import { formatAdminDate } from "./admin-format";
 import { ADMIN_TEXTS } from "./admin-texts";
 import { previewPaymentEffect, submitPayment, toInitialPaymentState } from "./payment-flow";
 import { sendPaymentReceivedEmail } from "./subscription-email-sender";
@@ -356,7 +358,108 @@ describe("noter un paiement", () => {
   });
 });
 
+describe("échéances d'un bout à l'autre, calculées à la main (besoins 10.3)", () => {
+  /** Fiche après l'action : échéance et état. */
+  const situation = async (id: string, date: string) => {
+    const { status } = (await forAdmin(db).findProfessional(id, on(date)))!;
+    return [new Date(status.dueOn!).toISOString().slice(0, 10), status.state];
+  };
+  const createdOn = async (createdAt: string) => {
+    const id = await createPro();
+    await db.professional.update({ where: { id }, data: { createdAt: new Date(createdAt) } });
+    return id;
+  };
+  /** Paie, et vérifie que l'aperçu disait déjà ce que la fiche montre ensuite. */
+  const payAndCheck = async (id: string, date: string, overrides: Partial<PaymentState["values"]> = {}) => {
+    const { preview, sent } = await fillPayment(id, date, { receivedOn: date.slice(0, 10), ...overrides });
+    const outcome = await submitPayment(on(date), id, sent);
+    expect(outcome.kind).toBe("SAVED");
+    const { status } = (await forAdmin(db).findProfessional(id, on(date)))!;
+    expect(preview!.sentence).toContain(`→ ${formatAdminDate(status.dueOn!)}.`);
+    expect(preview!.sentence).toContain(`${ADMIN_TEXTS.status[status.state]}.`);
+    expect(preview!.planText).toBe(planText(status));
+    return (outcome as { targetId: string }).targetId;
+  };
+
+  it("jour de référence 31 : 28 février, 31 mars, 30 avril ; l'annulation le rend", async () => {
+    const id = await createdOn("2027-01-01T09:00:00Z");
+    const seen = [];
+    let last = "";
+    for (let month = 0; month < 3; month += 1) {
+      last = await payAndCheck(id, "2027-01-15");
+      seen.push((await situation(id, "2027-01-15"))[0]);
+    }
+    expect(seen).toEqual(["2027-02-28", "2027-03-31", "2027-04-30"]);
+    const { shownEffect } = (await voidPreview(id, last, "2027-01-15"))!;
+    await submitVoidEntry(on("2027-01-15"), id, last, voidSent(shownEffect));
+    expect(await situation(id, "2027-01-15")).toEqual(["2027-03-31", "ACTIVE"]);
+    await payAndCheck(id, "2027-01-15");
+    expect(await situation(id, "2027-01-15")).toEqual(["2027-04-30", "ACTIVE"]);
+  });
+
+  it("29 février : atteint en 2028, puis 28 février 2029 pour un an", async () => {
+    const id = await createdOn("2028-01-01T09:00:00Z");
+    await payAndCheck(id, "2028-01-15");
+    expect(await situation(id, "2028-01-15")).toEqual(["2028-02-29", "ACTIVE"]);
+    await payAndCheck(id, "2028-02-29", { months: "12" });
+    expect(await situation(id, "2028-02-29")).toEqual(["2029-02-28", "ACTIVE"]);
+  });
+
+  it("noté le 29 février après la suspension : un an, puis un mois", async () => {
+    const id = await createdOn("2028-01-01T09:00:00Z");
+    expect(await situation(id, "2028-02-29")).toEqual(["2028-01-31", "SUSPENDED_UNPAID"]);
+    await payAndCheck(id, "2028-02-29", { months: "12" });
+    expect(await situation(id, "2028-02-29")).toEqual(["2029-02-28", "ACTIVE"]);
+    await payAndCheck(id, "2028-02-29");
+    expect(await situation(id, "2028-02-29")).toEqual(["2029-03-29", "ACTIVE"]);
+  });
+
+  it("dernier instant de grâce, puis première seconde de suspension", async () => {
+    const [inGrace, tooLate] = [await createPro(), await createPro()];
+    await payAndCheck(inGrace, "2027-02-11T23:59:59.999Z");
+    expect(await situation(inGrace, "2027-02-12")).toEqual(["2027-03-04", "ACTIVE"]);
+    await payAndCheck(tooLate, "2027-02-12T00:00:00Z");
+    expect(await situation(tooLate, "2027-02-12")).toEqual(["2027-03-12", "ACTIVE"]);
+  });
+
+  it("suspendu à la main : l'échéance avance, l'état reste, l'annulation la rend", async () => {
+    const id = await createPro();
+    await forAdmin(db).suspend(on("2027-01-20"), id, { reason: "Litige" });
+    const entryId = await payAndCheck(id, "2027-01-20", { plan: "WITHOUT_VIDEO" });
+    expect(await situation(id, "2027-01-20")).toEqual(["2027-03-04", "SUSPENDED_MANUALLY"]);
+    const preview = (await voidPreview(id, entryId, "2027-01-20"))!;
+    expect(preview).toMatchObject({ warnings: [], infos: [] });
+    await submitVoidEntry(on("2027-01-20"), id, entryId, voidSent(preview.shownEffect));
+    expect(await situation(id, "2027-01-20")).toEqual(["2027-02-04", "SUSPENDED_MANUALLY"]);
+  });
+
+  it("deux onglets, même paiement, au même instant : un seul noté, l'autre montre la suite", async () => {
+    const id = await createPro();
+    const tabs = await Promise.all([1, 2].map(() => fillPayment(id, "2027-01-20")));
+    const outcomes = await Promise.all(tabs.map(({ sent }) => submitPayment(on("2027-01-20"), id, sent)));
+    expect(outcomes.map(({ kind }) => kind).sort()).toEqual(["FORM", "SAVED"]);
+    const refused = formOf(outcomes.find(({ kind }) => kind === "FORM")!);
+    expect(refused.status).toBe("CHANGED");
+    expect(plain(refused.preview!.sentence)).toContain("4 mars 2027 → 4 avril 2027");
+    expect(await count(id)).toEqual({ entries: 1, voided: 0, actions: 1 });
+  });
+});
+
 describe("annuler une ligne", () => {
+  it("ligne d'un autre compte, ou compte en suppression : refusée, rien d'annulé (CA8, CA11)", async () => {
+    const [id, other] = [await createPro(), await createPro()];
+    const entryId = await pay(id, "2027-01-20");
+    const otherEntryId = await pay(other, "2027-01-20");
+    const { shownEffect } = (await voidPreview(id, entryId, "2027-01-20"))!;
+    const send = (target: string) => submitVoidEntry(on("2027-01-20"), id, target, voidSent(shownEffect));
+    expect(await voidPreview(id, otherEntryId, "2027-01-20")).toBeNull();
+    expect(await send(otherEntryId)).toEqual({ kind: "SITUATION_CHANGED" });
+    await forProfessional(db, id).requestAccountDeletion(on("2027-01-20").now);
+    expect(await send(entryId)).toEqual({ kind: "SITUATION_CHANGED" });
+    expect(await count(id)).toMatchObject({ voided: 0 });
+    expect(await count(other)).toMatchObject({ voided: 0 });
+  });
+
   it("exemple de US-A5 : « 1 an » par erreur, annulé, puis « 1 mois »", async () => {
     const id = await createPro();
     const wrong = await pay(id, "2027-01-20", { months: "12" });
