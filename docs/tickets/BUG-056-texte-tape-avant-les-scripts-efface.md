@@ -1,6 +1,6 @@
 # BUG-056 — « Votre compte » : un nom corrigé avant la fin du chargement des scripts est remplacé par l'ancien
 
-- **Statut** : à corriger
+- **Statut** : en revue
 - **Gravité** : mineure (réseau lent seulement ; mais un nom faux peut être enregistré, voir « Obtenu »)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-o
 - **Tickets liés** : 049 (origine), 034 (P11), 009 (P2), 013 (nom donné par Google)
@@ -70,14 +70,35 @@ Tests :
 - remplacer le `waitForHydration` de `votre-compte.spec.ts` (calme du réseau) par `waitForHydratedField`.
 
 ## Correction
+Cause vérifiée de nouveau dans le `react-dom` livré avec Next : `initTextarea` écrit `defaultValue` dans le champ. Un seul `<textarea>` dans le site.
+
+`wrapping-text-field.tsx` seulement. Pour le rendu de la prise en main, `defaultValue` reçoit le texte présent dans la page : React réécrit le même texte, le curseur ne bouge pas. Au rendu suivant, `defaultValue` redevient la valeur du serveur ; une remise à neuf du formulaire marche donc comme avant.
+
+Écart avec la piste : pas de `useLayoutEffect` ni de sélection à remettre. Ce qui est tapé entre le rendu et l'affichage n'est pas écrasé non plus.
+
+**Retour en arrière du navigateur** : le navigateur remet lui-même un ancien brouillon dans le champ, sans qu'on puisse le distinguer d'une frappe. La valeur du serveur est donc gardée, comme avant. Limite : après un retour en arrière, un texte tapé avant la prise en main reste perdu (scripts déjà en cache, environ 0,1 s).
 
 ## Tests
+| Test | Avant | Après |
+|---|---|---|
+| P11 : nom et métier gardés, puis enregistrés | rouge | vert |
+| P11 : curseur au milieu, la frappe continue ; champ vidé | rouge | vert |
+| P11, 320 px : hauteur et compteur (téléphone) | rouge | vert |
+| P2 : nom prérempli par Google, frappe continue | rouge | vert |
+| P11 : retour en arrière, valeur enregistrée | même valeur, mesurée à la main | vert (sans la garde, mesuré : le brouillon restait) |
+
+Dans les quatre navigateurs. `waitForHydration` de `votre-compte.spec.ts` attend maintenant la prise en main du champ, et non plus le calme du réseau.
+
+Vérifié à la main sur le serveur de développement (Chromium et WebKit) : aucun avertissement de React, texte tapé ou non.
 
 ## Comment tester
 - Test ciblé : `pnpm test:e2e votre-compte votre-profil`
-- Sur l'appareil de test : « Votre compte » en navigation privée, réseau ralenti.
+- Sur l'appareil de test : « Votre compte » en navigation privée, réseau ralenti ; changer le nom dès qu'il s'affiche, attendre, puis « Enregistrer ». Même chose sur « Votre profil » après une première connexion avec Google.
 
 ## Fichiers modifiés
+- `apps/web/src/components/ui/wrapping-text-field.tsx`
+- `e2e/tests/votre-compte.spec.ts`, `e2e/tests/votre-profil.spec.ts`, `e2e/tests/helpers/wrapping-field.ts`
+- `docs/tests.md`, partie 7.103
 
 ## Revue + QA
 **Avis de la QA sur la gravité (28/12/2026)** : « mineure » convient à P11, cas rare où le nom affiché se voit avant d'enregistrer. P2 est plus gênant : première visite, souvent sur réseau mobile, et le nom enregistré est celui que voient les clients. À corriger avant d'ouvrir la connexion Google aux professionnels ; ne bloque pas le 059-o.
