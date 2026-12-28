@@ -1,6 +1,6 @@
 # BUG-053 — Un second envoi de la même réservation peut répondre « créneau pris » au client qui vient de réserver
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #156
 - **Gravité** : mineure (cas rare ; le rendez-vous est bien enregistré, une seule fois)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-e
 - **Tickets liés** : 015 (écran C2), 059-e
