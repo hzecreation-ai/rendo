@@ -137,3 +137,17 @@ Essai sur appareil ; vraie application d'authentification et lien `otpauth://` ;
 
 ## Recette PO
 2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes). Textes conformes aux avis. Corrections demandées et faites : consigne au début de la mise en place, avec avertissement si un second facteur existe déjà ; nombre de résultats annoncé ; "[absent ou illisible]" pour un prix manquant. CA13 (formule dans la liste) reste à recetter après l'accord du porteur.
+
+## Revue + QA, seconde passe (28/12/2026)
+
+**Verdict : vert.** Seule la différence depuis la première passe est relue ; aucune remarque nouvelle.
+
+- **CA6** : ✅ les adresses manquantes répondent comme une adresse inconnue de même forme ; 912 comparaisons de réponses refaites. Restent deux limites d'en-tête de Next.js sur des requêtes fabriquées, sans contenu ni accès, transmises au chef de projet : à accepter.
+- **Page ajoutée sous `[slug]`** : ✅ le test échoue si elle n'est pas traitée. Adresse décodée, même mal encodée : ✅.
+- **Textes du PO** : ✅ mot pour mot ; avertissement seulement si un second facteur est en place ; nombre annoncé, rien si le champ est vide.
+- **Fusion du 059-i** : ✅ réglages d'abonnement cohérents entre les serveurs des tests ; cas « pas ouvert » vérifié sur le deuxième.
+- **`src/auth/auth.ts`** : revu avec BUG-055.
+- **Tests** : unitaires du ticket, 228 réussis ; e2e de l'administration et des réservations fermées, 80 réussis. `pnpm check` : celui du développeur, code inchangé depuis.
+- **Contre-épreuves**, annulées, `git diff` vide : page de `[slug]` oubliée (1 test unitaire et 2 e2e échouent), avertissement retiré (1), nombre annoncé faux (1).
+- **Ouvert** : CA10, captures à valider par le porteur et suite e2e complète à la CI ; CA13 attend le porteur.
+- **Non vérifié** : comme à la première passe.
