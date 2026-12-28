@@ -1,6 +1,6 @@
 # Ticket 059-b — Tables de l'abonnement, du journal et du second facteur
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #151
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
