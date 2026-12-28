@@ -1,6 +1,6 @@
 # Ticket 059-b — Tables de l'abonnement, du journal et du second facteur
 
-- **Statut** : à faire
+- **Statut** : en cours
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
