@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { formatDay, recordPathOf } from "./helpers/admin-history";
 import {
   ADMIN_CODE_PATH,
   ADMIN_PATH,
@@ -27,17 +28,6 @@ import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } fro
 const NO_BREAK = "\u00A0";
 const LONG_NAME = "Cabinet Exemple de traduction juridique et assermentée, Fès";
 
-const formatDay = (offsetDays: number) => {
-  const date = new Date(Date.now() + offsetDays * 86_400_000);
-  const text = new Intl.DateTimeFormat("fr", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  return text.format(date).replace(/^1 /, "1er ");
-};
-
 const rowOf = (page: Page, name: string) =>
   page.getByRole("list", { name: "Professionnels" }).getByRole("listitem").filter({ hasText: name });
 const searchField = (page: Page) => page.getByRole("searchbox", { name: "Nom, e-mail ou numéro" });
@@ -58,6 +48,9 @@ const HIDDEN_ADDRESSES = [
   ["/admin/verification", "/zdmqn/verificatiox"],
   ["/admin/verification?a=1", "/zdmqn/verificatiox?a=1"],
   ["/admin/journal", "/zdmqn/journax"],
+  ["/admin/journal?avant=1", "/zdmqn/journax?avant=1"],
+  ["/admin/professionnels", "/zdmqn/professionnelx"],
+  ["/admin/professionnels/1", "/zdmqn/professionnelx/1"],
   // Pages qui existent sous le lien d'un professionnel.
   ["/admin/reserver", "/zdmqn/reserver"],
   ["/admin/reserver?a=1", "/zdmqn/reserver?a=1"],
@@ -78,7 +71,7 @@ async function answerOf(
     ...(method === "POST" ? { form: { code: "123456" } } : {}),
   });
   const withoutAddress = (text: string) =>
-    text.replace(/admin|zdmqn/g, "[1]").replace(/verificatio[nx]|journa[lx]/g, "[2]");
+    text.replace(/admin|zdmqn/g, "[1]").replace(/verificatio[nx]|journa[lx]|professionnel[sx]/g, "[2]");
   return {
     status: response.status(),
     headers: response
@@ -118,9 +111,15 @@ for (const { title, tag, secretName } of [
         people["compte de l'administrateur"] = cookieOf(listServer().email);
       }
 
+      // La fiche d'un professionnel qui existe, y compris la sienne.
+      const record = recordPathOf(professional);
+      const addresses = [
+        ...HIDDEN_ADDRESSES,
+        [record, record.replace("/admin/professionnels", "/zdmqn/professionnelx")] as const,
+      ];
       for (const [person, session] of Object.entries(people)) {
         for (const locale of ["fr", "ar"]) {
-          for (const [hidden, unknown] of HIDDEN_ADDRESSES) {
+          for (const [hidden, unknown] of addresses) {
             for (const method of ["GET", "POST", "HEAD"]) {
               const options = { method, cookie: `${session}NEXT_LOCALE=${locale}` };
               const label = `${method} ${hidden}, ${person}, ${locale}`;
@@ -293,7 +292,9 @@ test(
       [`Suppression ${mark}`, "En suppression"],
     ]);
     // Jamais la couleur seule : une icône par état, différente pour deux états de même couleur.
-    const icons = await rows.locator("svg").evaluateAll((all) => all.map((icon) => icon.innerHTML));
+    const icons = await rows
+      .locator("svg:not(a > svg)")
+      .evaluateAll((all) => all.map((icon) => icon.innerHTML));
     expect(new Set(icons).size).toBe(6);
 
     const main = page.locator("main");
@@ -461,7 +462,7 @@ test(
 
     if (browserName !== "webkit") {
       // Safari ne donne pas le focus aux liens par Tab sans réglage.
-      for (const name of ["Rendo", "Professionnels", "Se déconnecter"]) {
+      for (const name of ["Rendo", "Professionnels", "Journal", "Se déconnecter"]) {
         await page.keyboard.press("Tab");
         expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe(name);
       }
