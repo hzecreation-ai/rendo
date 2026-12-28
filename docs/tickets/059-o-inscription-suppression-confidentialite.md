@@ -89,3 +89,15 @@ Un redémarrage avec les réglages suffit donc. La nouvelle construction demand�
 - **Google Play** : *Purchase history* n'est pas déclaré, car les paiements ne partent pas de l'appli. Le porteur confirme dans la console.
 
 **Non vérifié** : appareil réel, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
+
+## Revue + QA (28/12/2026) : **interrompue, à reprendre**
+Arrêtée en cours de route, sans verdict. Ce qui en reste :
+- **Échecs de `votre-compte` sur WebKit ordinateur** : piste BUG-056 (fiche à écrire) : un texte tapé avant la fin du chargement des scripts disparaît du champ. Test ajouté dans `votre-compte.spec.ts`, désactivé (`test.fixme`) tant que le bug n'est pas corrigé. Cause à confirmer.
+- **Question au PO** : la ligne sur l'abonnement, à la suppression du compte, ne s'affiche qu'à l'état actif. Un compte suspendu à la main peut avoir du temps payé.
+
+## Recette PO (28/12/2026) : acceptée avec une correction de texte, **à faire**
+« Ce numéro sert seulement à vous connecter » devient faux quand l'abonnement est réglé. Si les sept réglages sont complets, remplacer `privacy.section.data.pro.2` par `privacy.section.data.pro.2WithSubscription` ; sinon, ne rien changer.
+- fr : « Ce numéro sert à vous connecter et à suivre votre abonnement ; vos clients ne le voient jamais. » (espace fine insécable avant « ; »)
+- ar : « يُستعمل هذا الرقم لتسجيل دخولكم ولتتبع اشتراككم، ولا يراه زبائنكم أبدًا. »
+
+Place de la ligne sur les paiements gardés : confirmée. Date de mise à jour : `privacy.updatedOnWithSubscription` à changer au 059-z (fr et ar), avant ou avec la pose des réglages.

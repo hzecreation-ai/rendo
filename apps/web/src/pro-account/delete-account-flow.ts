@@ -79,7 +79,8 @@ export function deleteConfirmLines(
     lines.push({ key: "noUpcoming" });
   }
   lines.push({ key: "erase", n: summary.clientCount });
-  // Seulement l'état actif (059-o, CA2) : ni l'essai, ni la grâce, ni une suspension n'ont d'abonnement en cours à perdre.
+  // Seulement l'état actif (059-o, CA2). Un compte suspendu à la main peut pourtant avoir du temps payé : question au PO
+  // dans la fiche.
   if (subscription?.state === "ACTIVE" && subscription.dueOn !== null) {
     lines.push({ key: "subscription", dueOn: subscription.dueOn });
   }
