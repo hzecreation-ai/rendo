@@ -1,6 +1,6 @@
 # Ticket 059-a — Règle de l'abonnement : échéance, état, réservations ouvertes
 
-- **Statut** : revue + QA verte, à fusionner (après la recette PO)
+- **Statut** : terminé, PR #149
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -115,3 +115,6 @@ Dix mutations, toutes annulées. Neuf font échouer au moins un test : 7e jour r
 
 ### Non vérifié
 - Lecture en base (059-b), lecture des réglages (059-c), refus selon l'état (059-f) : hors de ce ticket.
+
+## Recette PO
+2026-12-28, PO : **accepté**, sur dossier (lecture du code et des tests, non relancés par le PO). Les 13 exemples du besoin 10.3 et celui de US-A5 sont repris avec leurs noms et leurs dates exactes ; états, grâce de 7 jours, date de réception qui départage, départ au jour où le paiement est noté après une suspension et jour de référence sont conformes. Aucune réserve.
