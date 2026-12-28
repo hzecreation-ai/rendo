@@ -19,7 +19,20 @@ export {
   recordAuthCodeMessage,
   type AuthCodeMessageState,
 } from "./auth-code-message";
+// Ticket 059-g : session, second facteur et journal des accès de l'administration (ni `Client` ni `Appointment`).
 export {
+  deactivateSecondFactor,
+  findAdminSession,
+  grantAdminAccess,
+  markSecondFactorPending,
+  recordAdminCodeRefused,
+  resetSecondFactor,
+  type AdminAccessGrant,
+  type AdminSessionFacts,
+} from "./admin-access";
+export {
+  // Ticket 059-g : code du second facteur utilisable une seule fois.
+  claimSingleUseKey,
   deleteExpiredRateLimitCounters,
   incrementRateLimitCounter,
   // Ticket 040-a : lecture du plafond général des codes WhatsApp, sans le consommer.
