@@ -8,9 +8,15 @@ import {
   buildSubscriptionSuspendedManuallyEmail,
 } from "./subscription-emails";
 
-// Ticket 059-d : contenu exact des e-mails d'abonnement (avis du PO du 2026-12-28, partie 5). Prix et consignes en
+// Ticket 059-d : contenu exact des e-mails d'abonnement (avis du PO du 2026-12-28 :
+// partie 5, puis partie 2 de l'avis sur les deux formules). Prix et consignes en
 // repères : jamais un montant ni une coordonnée, même faux. Espaces insécables écrites en échappement.
-const PRICES = { monthlyPrice: "[prix au mois]", yearlyPrice: "[prix à l'année]" };
+const PRICES = {
+  basicMonthlyPrice: "[prix 1]",
+  basicYearlyPrice: "[prix 2]",
+  videoMonthlyPrice: "[prix 3]",
+  videoYearlyPrice: "[prix 4]",
+};
 const INSTRUCTIONS = { instructions: "[consignes de paiement]" };
 const CONTACT = { contact: "[adresse de contact]" };
 const PAYMENT = { ...PRICES, ...INSTRUCTIONS, ...CONTACT };
@@ -21,12 +27,34 @@ const PAID = {
   amount: "[prix]",
   receivedOn: { year: 2027, month: 2, dayOfMonth: 1 },
   date: { year: 2027, month: 3, dayOfMonth: 4 },
+  planLine: { kind: "VIDEO" as const },
   isManuallySuspended: false,
 };
 /** « Rendo » isolé dans un texte arabe (U+2068 … U+2069, BUG-048). */
 const RENDO_AR = "\u2068Rendo\u2069";
 
 const lines = (...parts: string[]) => parts.join("\n");
+
+const PLANS_FR = [
+  "",
+  "Sans visio (rendez-vous sur place seulement)\u00A0: [prix 1] pour un mois, ou [prix 2] pour un an.",
+  "Avec visio (sur place et en visio)\u00A0: [prix 3] pour un mois, ou [prix 4] pour un an.",
+  "",
+];
+const PLANS_NOTE_FR = [
+  "Dites-nous la formule choisie en payant.",
+  "Sans visio, vos plages en visio seront fermées aux nouvelles réservations. Vos visios déjà réservées auront lieu.",
+];
+const PLANS_AR = [
+  "",
+  "بدون فيديو (مواعيد حضورية فقط): [prix 1] لشهر واحد، أو [prix 2] لسنة كاملة.",
+  "مع الفيديو (حضوريًا وعبر الفيديو): [prix 3] لشهر واحد، أو [prix 4] لسنة كاملة.",
+  "",
+];
+const PLANS_NOTE_AR = [
+  "أخبرونا بالصيغة التي اخترتموها عند الأداء.",
+  "بدون فيديو، ستُغلق فترات الفيديو أمام الحجوزات الجديدة. أما مواعيد الفيديو المحجوزة سابقًا فستتم.",
+];
 
 describe("e-mails d'abonnement en français : contenu exact", () => {
   it("abonnement ouvert", () => {
@@ -35,8 +63,9 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
       text: lines(
         "Bonjour,",
         "Rendo passe à l'abonnement.",
-        "Vous avez 30 jours gratuits, jusqu'au 4 février 2027. Rien ne change d'ici là.",
-        "Ensuite, l'abonnement coûte [prix au mois] par mois ou [prix à l'année] par an.",
+        "Vous avez 30 jours gratuits, visio comprise, jusqu'au 4 février 2027. Rien ne change d'ici là.",
+        "Ensuite, vous choisirez l'une des deux formules\u00A0:",
+        ...PLANS_FR,
         "Nous vous enverrons les consignes de paiement 7 jours avant cette date.",
         "Une question\u202F? Écrivez-nous à [adresse de contact].",
       ),
@@ -60,7 +89,9 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
       text: lines(
         "Bonjour,",
         intro,
-        "Pour continuer\u00A0: [prix au mois] pour un mois, ou [prix à l'année] pour un an.",
+        "Pour continuer, choisissez votre formule\u00A0:",
+        ...PLANS_FR,
+        ...PLANS_NOTE_FR,
         "[consignes de paiement]",
         "Payer en avance ne vous fait perdre aucun jour.",
         "Si vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.",
@@ -80,7 +111,9 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         intro,
         "Nous n'avons pas encore noté de paiement. Vos clients peuvent réserver jusqu'au 11 février 2027.",
         "Ensuite, les nouvelles réservations s'arrêteront. Vos rendez-vous déjà pris et leurs rappels seront maintenus.",
-        "Pour continuer\u00A0: [prix au mois] pour un mois, ou [prix à l'année] pour un an.",
+        "Pour continuer, choisissez votre formule\u00A0:",
+        ...PLANS_FR,
+        ...PLANS_NOTE_FR,
         "[consignes de paiement]",
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
@@ -95,7 +128,9 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Nous n'avons pas noté de paiement pour votre abonnement à Rendo.",
         "Vos clients ne peuvent plus prendre de nouveau rendez-vous. Votre page ne leur dit pas pourquoi.",
         "Vos rendez-vous déjà pris et leurs rappels sont maintenus.",
-        "Pour rouvrir les réservations\u00A0: [prix au mois] pour un mois, ou [prix à l'année] pour un an.",
+        "Pour rouvrir les réservations, choisissez votre formule\u00A0:",
+        ...PLANS_FR,
+        ...PLANS_NOTE_FR,
         "[consignes de paiement]",
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
@@ -124,16 +159,18 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Bonjour,",
         `Nous avons reçu votre paiement\u00A0: [prix], ${words}, le 1er février 2027.`,
         "Votre abonnement à Rendo est valable jusqu'au 4 mars 2027.",
+        "Formule\u00A0: avec visio.",
         "Ce message confirme votre paiement. Il ne remplace pas une facture.",
         "Une erreur\u202F? Écrivez-nous à [adresse de contact].",
       ),
     });
   });
 
-  it("paiement reçu, compte suspendu à la main : une ligne de plus, après l'échéance", () => {
+  it("paiement reçu, compte suspendu à la main : une ligne de plus, après la formule", () => {
     const { text } = buildSubscriptionPaidEmail("fr", { ...PAID, method: "CASH", isManuallySuspended: true });
-    expect(text.split("\n").slice(2, 5)).toEqual([
+    expect(text.split("\n").slice(2, 6)).toEqual([
       "Votre abonnement à Rendo est valable jusqu'au 4 mars 2027.",
+      "Formule\u00A0: avec visio.",
       "Les nouvelles réservations restent arrêtées\u00A0: écrivez-nous à [adresse de contact].",
       "Ce message confirme votre paiement. Il ne remplace pas une facture.",
     ]);
@@ -147,8 +184,9 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
       text: lines(
         "مرحبًا،",
         `يصبح ${RENDO_AR} باشتراك.`,
-        "لديكم 30 يومًا مجانًا، إلى غاية 4 فبراير 2027. لا يتغير أي شيء قبل ذلك.",
-        "بعد ذلك، ثمن الاشتراك هو [prix au mois] في الشهر أو [prix à l'année] في السنة.",
+        "لديكم 30 يومًا مجانًا، بما فيها الفيديو، إلى غاية 4 فبراير 2027. لا يتغير أي شيء قبل ذلك.",
+        "بعد ذلك، ستختارون إحدى الصيغتين:",
+        ...PLANS_AR,
         "سنرسل إليكم تعليمات الأداء قبل 7 أيام من هذا التاريخ.",
         "لديكم سؤال؟ راسلونا على [adresse de contact].",
       ),
@@ -168,7 +206,9 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
       text: lines(
         "مرحبًا،",
         intro,
-        "للاستمرار: [prix au mois] لشهر واحد، أو [prix à l'année] لسنة كاملة.",
+        "للاستمرار، اختاروا صيغتكم:",
+        ...PLANS_AR,
+        ...PLANS_NOTE_AR,
         "[consignes de paiement]",
         "الأداء المسبق لا يُفقدكم أي يوم.",
         "إذا سبق لكم الأداء، تجاهلوا هذه الرسالة: سنسجّل أداءكم.",
@@ -188,7 +228,9 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         intro,
         "لم نسجّل أي أداء بعد. يمكن لزبائنكم الحجز إلى غاية 11 فبراير 2027.",
         "بعد ذلك، ستتوقف الحجوزات الجديدة. وستستمر المواعيد المحجوزة سابقًا وتذكيراتها.",
-        "للاستمرار: [prix au mois] لشهر واحد، أو [prix à l'année] لسنة كاملة.",
+        "للاستمرار، اختاروا صيغتكم:",
+        ...PLANS_AR,
+        ...PLANS_NOTE_AR,
         "[consignes de paiement]",
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
@@ -203,7 +245,9 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         `لم نسجّل أي أداء لاشتراككم في ${RENDO_AR}.`,
         "لم يعد بإمكان زبائنكم حجز مواعيد جديدة. لا تذكر صفحتكم السبب.",
         "المواعيد المحجوزة سابقًا وتذكيراتها مستمرة.",
-        "لاستئناف الحجوزات: [prix au mois] لشهر واحد، أو [prix à l'année] لسنة كاملة.",
+        "لاستئناف الحجوزات، اختاروا صيغتكم:",
+        ...PLANS_AR,
+        ...PLANS_NOTE_AR,
         "[consignes de paiement]",
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
@@ -230,6 +274,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
       "مرحبًا،",
       `توصلنا بأدائكم: [prix]، ${words}، في 1 فبراير 2027.`,
       `اشتراككم في ${RENDO_AR} صالح إلى غاية 4 مارس 2027.`,
+      "الصيغة: مع الفيديو.",
     ];
     const end = [
       "تؤكد هذه الرسالة أداءكم، ولا تعوّض الفاتورة.",
@@ -242,6 +287,33 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
     expect(buildSubscriptionPaidEmail("ar", { ...PAID, method, isManuallySuspended: true }).text).toBe(
       lines(...start, "تبقى الحجوزات الجديدة متوقفة: راسلونا على [adresse de contact].", ...end),
     );
+  });
+});
+
+describe("paiement reçu : phrase sur la formule (décision 59)", () => {
+  const MARCH_5 = { year: 2027, month: 3, dayOfMonth: 5 };
+  it.each([
+    [{ kind: "VIDEO" }, "Formule\u00A0: avec visio.", "الصيغة: مع الفيديو."],
+    [
+      { kind: "VIDEO_LATER", videoStart: MARCH_5 },
+      "Formule\u00A0: avec visio, à partir du 5 mars 2027.",
+      "الصيغة: مع الفيديو، ابتداءً من 5 مارس 2027.",
+    ],
+    [
+      { kind: "BASIC_LATER", videoEnd: MARCH_5 },
+      "Formule\u00A0: sans visio. La visio reste ouverte jusqu'au 5 mars 2027. Ensuite, vos plages en visio seront fermées\u00A0: pensez à vérifier «\u00A0Vos créneaux\u00A0». Vos visios déjà réservées auront lieu.",
+      "الصيغة: بدون فيديو. يبقى الفيديو مفتوحًا إلى غاية 5 مارس 2027. بعد ذلك، ستُغلق فترات الفيديو: يُرجى مراجعة «أوقاتكم المتاحة». أما مواعيد الفيديو المحجوزة سابقًا فستتم.",
+    ],
+    [
+      { kind: "BASIC_NOW" },
+      "Formule\u00A0: sans visio. Vos plages en visio sont fermées\u00A0: pensez à vérifier «\u00A0Vos créneaux\u00A0». Vos visios déjà réservées auront lieu.",
+      "الصيغة: بدون فيديو. فترات الفيديو مغلقة: يُرجى مراجعة «أوقاتكم المتاحة». أما مواعيد الفيديو المحجوزة سابقًا فستتم.",
+    ],
+  ] as const)("%o", (planLine, french, arabic) => {
+    const line = (locale: "fr" | "ar") =>
+      buildSubscriptionPaidEmail(locale, { ...PAID, method: "CASH", planLine }).text.split("\n")[3];
+    expect(line("fr")).toBe(french);
+    expect(line("ar")).toBe(arabic);
   });
 });
 

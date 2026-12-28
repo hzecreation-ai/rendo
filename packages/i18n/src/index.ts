@@ -56,5 +56,6 @@ export type {
   SubscriptionEmailDate,
   SubscriptionEmailText,
   SubscriptionPeriodKind,
+  SubscriptionPlanLine,
   SubscriptionPrices,
 } from "./subscription-emails";
