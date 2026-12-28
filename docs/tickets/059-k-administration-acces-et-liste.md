@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA10) et CA13 à valider par le porteur
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
