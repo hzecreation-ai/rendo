@@ -1,4 +1,10 @@
-import { isStartingSoon } from "@rdv/domain";
+import {
+  type CalendarDay,
+  DEFAULT_PROFESSIONAL_TIME_ZONE,
+  type SubscriptionStatus,
+  getCalendarDay,
+  isStartingSoon,
+} from "@rdv/domain";
 
 /**
  * Règles de « Supprimer mon compte » sur P11 (ticket 036 ; maquette `p11-votre-compte.md`, parties 8 et 9 ; règle [P]
@@ -46,7 +52,7 @@ export interface DeleteAccountSummary {
 
 /**
  * Une ligne de l'encadré, dans l'ordre de la fiche : `upcoming` (+ `soon`) ou `noUpcoming` ; `message` ou `noMessage`
- * (seulement s'il y a des rendez-vous à venir) ; `erase` ; `final`.
+ * (seulement s'il y a des rendez-vous à venir) ; `erase` ; `subscription` (temps payé restant, ticket 059-o) ; `final`.
  */
 export type DeleteConfirmLine =
   | { key: "upcoming"; n: number }
@@ -55,7 +61,23 @@ export type DeleteConfirmLine =
   | { key: "message" }
   | { key: "noMessage" }
   | { key: "erase"; n: number }
+  | { key: "subscription"; dueOn: CalendarDay }
   | { key: "final" };
+
+/** Ce que l'encadré lit de l'abonnement ; `null` s'il n'est pas ouvert. */
+type DeleteSubscription = Pick<SubscriptionStatus, "state" | "dueOn" | "hasValidPayment">;
+
+/**
+ * Échéance à annoncer s'il reste du temps payé, sinon `null` (059-o, CA2 ; besoin 10.8) : au moins un paiement valable
+ * et une échéance pas encore passée, jour compris. L'échéance court aussi pendant une suspension à la main (besoin
+ * 10.2) : ce compte est donc prévenu comme un compte actif.
+ */
+function paidUntil(subscription: DeleteSubscription | null, now: Date): CalendarDay | null {
+  if (!subscription?.hasValidPayment || subscription.dueOn === null) return null;
+  if (subscription.state !== "ACTIVE" && subscription.state !== "SUSPENDED_MANUALLY") return null;
+  const today = getCalendarDay(now, DEFAULT_PROFESSIONAL_TIME_ZONE);
+  return today <= subscription.dueOn ? subscription.dueOn : null;
+}
 
 /**
  * Lignes de l'encadré de confirmation (maquette P11, CA 8 ; S-059 ; S-046 : on n'annonce l'envoi du message que s'il
@@ -65,6 +87,7 @@ export function deleteConfirmLines(
   summary: DeleteAccountSummary,
   now: Date,
   areRemindersVisible: boolean,
+  subscription: DeleteSubscription | null,
 ): DeleteConfirmLine[] {
   const lines: DeleteConfirmLine[] = [];
   const n = summary.upcomingCount;
@@ -77,6 +100,8 @@ export function deleteConfirmLines(
     lines.push({ key: "noUpcoming" });
   }
   lines.push({ key: "erase", n: summary.clientCount });
+  const dueOn = paidUntil(subscription, now);
+  if (dueOn !== null) lines.push({ key: "subscription", dueOn });
   lines.push({ key: "final" });
   return lines;
 }

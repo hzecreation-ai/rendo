@@ -1,3 +1,4 @@
+import { type SubscriptionSettings, areSubscriptionSettingsComplete } from "@rdv/domain";
 import { isClientGoogleLoginVisible } from "../auth/google";
 import { isClientAccountVisible, isProWhatsAppLoginVisible } from "../server/feature-flags";
 
@@ -17,15 +18,29 @@ export function googleRecipientDataKey(env: Environment): "data" | "dataWithClie
  * - `hasClientAccount` : lignes du compte client, seulement avec `CLIENT_ACCOUNT_VISIBLE` ;
  * - codes de connexion par WhatsApp (ligne de Meta, durée des codes) : dès que le client **ou** le professionnel peut
  *   en recevoir (`CLIENT_ACCOUNT_VISIBLE` ou `PRO_WHATSAPP_LOGIN_VISIBLE`).
+ * - `hasSubscription` (ticket 059-o, CA3) : lignes de l'abonnement, dès que ses sept réglages sont complets
+ *   (`areSubscriptionSettingsComplete`). Le texte de Resend vaut alors avec ou sans compte client, et le numéro du
+ *   professionnel ne sert plus « seulement » à se connecter.
  */
-export function privacyVariants(env: Environment) {
+export function privacyVariants(env: Environment, subscription: SubscriptionSettings) {
   const hasClientAccount = isClientAccountVisible(env);
+  const hasSubscription = areSubscriptionSettingsComplete(subscription);
   const hasWhatsAppCodes = hasClientAccount || isProWhatsAppLoginVisible(env);
   return {
     hasClientAccount,
-    updatedOnKey: hasClientAccount ? "updatedOnWithClientAccount" : "updatedOn",
+    hasSubscription,
+    updatedOnKey: hasSubscription
+      ? "updatedOnWithSubscription"
+      : hasClientAccount
+        ? "updatedOnWithClientAccount"
+        : "updatedOn",
     metaDataKey: hasWhatsAppCodes ? "dataWithLoginCodes" : "data",
-    resendDataKey: hasClientAccount ? "dataWithClientAccount" : "data",
+    resendDataKey: hasSubscription
+      ? "dataWithSubscription"
+      : hasClientAccount
+        ? "dataWithClientAccount"
+        : "data",
+    proPhoneKey: hasSubscription ? "2WithSubscription" : "2",
     googleDataKey: googleRecipientDataKey(env),
     loginCodesRetentionKey: hasWhatsAppCodes ? "4WithLoginCodes" : "4",
   } as const;

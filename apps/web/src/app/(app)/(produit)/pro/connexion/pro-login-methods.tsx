@@ -39,10 +39,13 @@ const MOROCCO_PREFIX = "+212";
  * BUG-029 : `leadNotice` (l'encadré d'un retour de Google en erreur) n'est rendu qu'une fois, avec le formulaire
  * affiché à l'arrivée (`initialMethod`), au-dessus du bouton Google ; jamais recopié dans le formulaire caché, pour
  * qu'un lecteur d'écran ne l'annonce pas une seconde fois après une bascule. Même règle que C6 (`headingNotice`).
+ *
+ * Ticket 059-o : `notice` (la mention de l'essai gratuit) est sous la phrase d'accueil des deux formulaires.
  */
 export function ProLoginMethods({
   initialMethod,
   heading,
+  notice = null,
   emailLabels,
   whatsAppLabels,
   switchLabels,
@@ -54,6 +57,7 @@ export function ProLoginMethods({
   initialMethod: ProLoginMethod;
   /** Titre et phrase de P1 pour le formulaire WhatsApp (le formulaire e-mail a les siens, mêmes textes). */
   heading: ReactNode;
+  notice?: ReactNode;
   emailLabels: LoginLabels;
   whatsAppLabels: WhatsAppCodeLabels;
   switchLabels: ProLoginSwitchLabels;
@@ -107,6 +111,7 @@ export function ProLoginMethods({
       <div ref={emailRef} hidden={method !== "email"}>
         <LoginForm
           labels={emailLabels}
+          emailStepNotice={notice}
           returnPath={returnPath}
           isHidden={method !== "email"}
           emailStepLead={leadOf("email")}
@@ -132,7 +137,12 @@ export function ProLoginMethods({
           initialPhone=""
           // Ticket 024 : adresse où revenir une fois connecté (même champ que le formulaire e-mail), relue par le serveur.
           hiddenFields={returnPath ? { retour: returnPath } : {}}
-          phoneStepHeading={heading}
+          phoneStepHeading={
+            <>
+              {heading}
+              {notice}
+            </>
+          }
           phoneStepLead={leadOf("whatsapp")}
           isHidden={method !== "whatsapp"}
           phonePrefix={MOROCCO_PREFIX}
