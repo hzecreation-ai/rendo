@@ -2544,6 +2544,8 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 | 059L-16 | requêtes d'une page du journal | quatre, quel que soit le nombre d'actions | `admin-scope.int.test.ts` |
 | 059L-17 | formule de la situation (CA10) : essai, essai déjà payé, sans visio, retour de la visio payé, visio activée, activation annulée, grâce, suspendu, en suppression, pas ouvert | formule du jour et dernier jour avant le changement ; « Visio comprise pendant l'essai » ; rien sans paiement hors de l'essai | `subscription-status.test.ts`, `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
 | 059L-18 | numéro déclaré ou prouvé ; compte en arabe | « Pas encore vérifié » à côté du premier seulement ; « Arabe » | `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
+| 059L-19 | formule de huit comptes suivis par les vraies actions, au début et à la fin de chaque jour ; la même dans `shownPlan` | calcul à la main d'après `docs/besoins.md`, 10.3 bis | `professional-history.int.test.ts` |
+| 059L-20 | compte effacé : paiements, activation et annulations au journal | formule des paiements gardée ; ni nom, ni lien, ni motif | idem |
 
 Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
 

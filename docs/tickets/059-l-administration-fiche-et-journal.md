@@ -138,6 +138,41 @@ Cinq, annulées, `git diff` vide : page du journal qui reprend le repère (2 tes
 ### Non vérifié
 Essai sur appareil ; lecteur d'écran ; polices de la CI, approchées par la police large.
 
+## Revue + QA, seconde passe (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Portée : les quatre textes du PO, CA10 et la fusion de `develop`. Restent la recette PO du CA10, les captures à valider (CA9) et la suite e2e complète à la CI.
+
+### Tests lancés
+- `pnpm check` : vert, 3 958 réussis.
+- e2e de l'administration (`E2E_PORT=3570`) : 117 réussis, sans relance.
+
+### Vérifié
+- **Textes du PO** : ✅ mot pour mot. Non confirmé et échec dans deux encadrés, avec et sans date ; « Pas encore vérifié » pour un numéro déclaré seulement ; « Noté le » avant « Annulé le », sur une ligne annulée seulement ; « Français » et « Arabe ».
+- **CA10, situation** : ✅ huit comptes suivis par les vraies actions, comparés à un calcul à la main, à la première et à la dernière milliseconde de chaque jour : essai seul ou prolongé, essai déjà payé, deux changements de formule de suite, visio activée puis annulée (pendant l'essai payé et après), paiement annulé, payé pendant la grâce, impayé, suspendu à la main, en suppression, pas ouvert.
+- **CA10, historique et journal** : ✅ formule de chaque paiement, activation et annulation avec leur motif. Compte effacé : la formule des paiements reste, sans nom, lien ni motif.
+- **Effets de bord** : ✅ `shownPlan` garde la même règle et suit la fiche dans chaque cas. `getPlanSummary` n'est appelé que par l'administration, jamais par la tâche planifiée ni les e-mails ; `getSubscriptionStatus` n'a pas changé.
+- **CA8 et accès** : ✅ aucune donnée de client, aucun bouton ; réponses refusées inchangées.
+- **Présentation** : ✅ téléphone et ordinateur, Chromium et WebKit, 320 px, 200 %, police large, clavier, axe ; captures relues.
+- **Fusion de `develop`** : ✅ documents seulement, sans conflit ni perte.
+
+### Défauts
+Mineur, à trancher en recette PO :
+- **Activation pendant un essai déjà payé sans visio** : l'historique et le journal disent « Sans visio → Avec visio », alors que la visio était encore ouverte ce jour-là (l'essai la comprend). L'annulation dit de même « Avec visio → Sans visio ». Le texte suit l'avis du PO ; la situation, elle, est juste.
+- **Grâce après un essai sans paiement** : la visio reste ouverte, mais la fiche ne dit rien de la formule. Conforme à la maquette (partie 5 bis, critère 5) ; US-A3 (CA2) demande la formule du jour sans prévoir ce cas.
+
+### Tests ajoutés
+- `professional-history.int.test.ts` : sept tests, dont le compte effacé.
+- `administration-fiche.spec.ts` : phrase de formule la plus longue, activation annulée et e-mail non confirmé, à 320 px, à 200 % et avec axe.
+
+### Contre-épreuves
+Treize, annulées, `git diff` vide sur le code ; chacune fait échouer au moins un test.
+- Calcul : dernier jour décalé d'un jour, essai annoncé hors de l'essai, formule lue dans `plan`, formule montrée en suppression.
+- Textes : échecs et envois non confirmés mêlés, numéro vérifié inversé, « Noté le » partout, effet d'une activation inversé, journal sans formule, motif d'un compte effacé.
+- Page : formule sans retour à la ligne, encadré des envois non confirmés faux, « Annulé le » avant « Noté le ».
+
+### Non vérifié
+Essai sur appareil ; lecteur d'écran ; écrans « illisible », relus sans test.
+
 ## Recette PO (28/12/2026) : acceptée avec quatre corrections de texte, **à faire**
 1. admin.record.languages.fr / .ar : « Français » / « Arabe » (hors des textes comparés aux traductions).
 2. admin.record.phoneUnverified : « Pas encore vérifié », à côté du numéro ; rien si vérifié.
