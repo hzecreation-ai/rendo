@@ -150,7 +150,7 @@ for (const [locale, project] of [
 
 for (const locale of ["fr", "ar"] as const) {
   test(
-    `${locale} : propositions, cartes de l'agenda vide et annulation dans les deux autres thèmes, 320 px et police à 200 % (BUG-059)`,
+    `${locale} : propositions, cartes de l'agenda vide, annulation et messages dans les deux autres thèmes, 320 px et police à 200 % (BUG-059)`,
     allOn("chromium-phone"),
     async ({ page, browser, baseURL, isMobile }) => {
       await page.setViewportSize({ width: 320, height: 640 });
@@ -179,6 +179,10 @@ for (const locale of ["fr", "ar"] as const) {
         await open(page, `/pro/rendez-vous/${id}?annuler`);
         await enlargeText(page);
         expect(await splitTexts(page, "[data-cancel-confirm]"), `${theme}, annulation`).toEqual([]);
+        await open(page, `/pro/rendez-vous/${id}`);
+        await enlargeText(page);
+        await expect(page.locator("[data-messages-card] [data-client-reply]")).toBeVisible();
+        expect(await splitTexts(page, "[data-messages-card]"), `${theme}, messages`).toEqual([]);
       }
     },
   );
