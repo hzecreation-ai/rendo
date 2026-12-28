@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : CA1 à CA12 terminés, PR #162 ; CA13 codé, en revue
+- **Statut** : CA1 à CA12 terminés, PR #162 ; CA13 : revue + QA verte, attend la recette PO et la validation des captures
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
@@ -163,3 +163,19 @@ Branche `feature/059-k-formule-dans-la-liste`.
 - **Comment tester** : `docs/tests.md`, 7.104. Captures : `captures-059k.spec.ts`, avec `-g CA13`.
 - **Contre-épreuves**, annulées : lire `status.plan` ; montrer la formule en suppression. Chacune fait échouer des tests.
 - **Reste** : revue + QA, recette PO, captures à valider par le porteur, suite e2e complète à la CI. Non vérifié sur appareil.
+
+## Revue + QA de CA13 (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant, important ni mineur.
+
+- **Même formule que la fiche** : ✅ dix comptes comparés dans le navigateur, un par situation (essai, essai payé, avec visio, sans visio, visio activée, paiement annulé, grâce, impayé, suspendu à la main, en suppression) ; comptes suivis par les vraies actions, au début et à la fin de chaque jour, changement à venir compris. Avant l'ouverture : aucune formule des deux côtés.
+- **Requêtes** : ✅ quatre pour toute la liste, test existant ; `packages/db` n'est pas modifié.
+- **Rien d'autre n'a changé** : ✅ un champ et une ligne de texte ; ordre, recherche, états, dates et tête de liste inchangés.
+- **Données** : ✅ un seul champ de plus au navigateur, « Avec visio », « Sans visio » ou rien ; aucune donnée de client.
+- **Accessibilité** : ✅ le nom du lien contient la formule, séparée de l'échéance ; 320 px, police à 200 %, police large ; axe sans défaut bloquant.
+- **Maquette et textes** : ✅ conformes (partie 5 bis ; avis du PO, partie 6). Captures téléphone, ordinateur et 320 px à 200 % regardées : rien de coupé.
+- **Tests lancés** : `administration.spec.ts` en entier, 64 réussis ; `administration-fiche.spec.ts`, 56 réussis ; aucun saut, aucune relance. `pnpm check` : vert, 3 992 réussis, aucun sauté.
+- **Tests ajoutés** (`administration.spec.ts`) : visio activée, comparaison avec la fiche, nom du lien.
+- **Contre-épreuves**, annulées : lire `status.plan` (10 tests échouent) ; formule montrée en suppression (2) ; formule déduite de la visio ouverte (3) ; formule masquée au lecteur d'écran (1 e2e).
+- **Reste** : recette PO, captures à valider par le porteur, suite e2e complète à la CI.
+- **Non vérifié** : appareil réel, vrai lecteur d'écran.

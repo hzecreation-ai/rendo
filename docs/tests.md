@@ -2583,6 +2583,10 @@ Commandes : `pnpm --filter @rdv/web test src/admin/professional` ; `pnpm test:e2
 | 059K-20 | payé, en suppression | ni échéance ni formule | idem |
 | 059K-21 | comptes suivis par les vraies actions, au début et à la fin de chaque jour | même formule du jour que la fiche | `professional-history.int.test.ts` |
 | 059K-22 | 320 px, police à 200 %, police large, avec toutes ces lignes | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+| 059K-23 | visio activée en cours de période | « Avec visio » | `administration.spec.ts`, `professional-history.int.test.ts` |
+| 059K-24 | dix comptes, un par situation : la liste, puis la fiche de chacun | même formule du jour, ou aucune des deux côtés | `administration.spec.ts` |
+| 059K-25 | nom du lien de chaque ligne pour un lecteur d'écran | nom, état, échéance, formule, suspension, séparés | idem |
+| 059K-26 | requêtes de la liste | quatre, quel que soit le nombre de professionnels | `admin-scope.int.test.ts` |
 
 Non couvert : essai sur appareil.
 
