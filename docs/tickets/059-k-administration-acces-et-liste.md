@@ -17,7 +17,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 - [x] CA3 : recherche dans un seul champ, sur la liste chargée : nom, e-mail, numéro ; sans majuscules ni accents ; « 06… » et « +212 6… », avec ou sans espaces. Rien dans l'adresse de la page.
 - [x] CA4 : en tête : abonnement ouvert depuis telle date, ou pas ouvert et ce qui manque (noms en français, sans aucune valeur). Tout est réglé et la date est à venir : `admin.opening.scheduled`.
 - [x] CA5 : liste vide et recherche sans résultat ont leur texte.
-- [x] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
+- [ ] CA6 : visiteur, client, autre professionnel, ou `ADMIN_EMAIL` absent : « introuvable », même page et même code que toute adresse inconnue, pour toutes les adresses sous `/admin`.
   - Précision de la revue du 059-g : `/admin` et `/admin/verification` répondent **à l'identique** d'une adresse inconnue de même forme (un segment, deux segments) : statut, titre, contenu et en-têtes. À comparer en e2e, en français et en arabe, pour un visiteur, un client et un professionnel. L'application a aujourd'hui **deux** pages « introuvable » (`global-not-found.tsx` et `(app)/not-found.tsx`) : choisir la bonne pour chaque adresse, ou les réunir.
 - [x] CA7 : pages `noindex` et `private, no-store`, absentes du plan du site ; aucun lien vers elles ailleurs dans le site.
 - [x] CA8 : un test parcourt `app/**/admin` et échoue si une page ou une action n'appelle pas `requireAdmin`, ou si `forAdmin` est utilisé ailleurs.
@@ -86,3 +86,45 @@ Aucune.
 - CA6 : une limite mineure, sans accès ni contenu montré, est décrite au chef de projet dans le rapport.
 - Le nombre de résultats n'est pas annoncé au lecteur d'écran : aucun texte n'est fixé. « Aucun professionnel ne correspond. » l'est.
 - **Non vérifié sur appareil.**
+
+## Revue + QA (28/12/2026)
+
+**Verdict : rouge**, pour un seul point : CA6 n'est pas tenu pour toutes les adresses. Ni accès ni donnée en jeu. Le détail et la correction, déjà essayée, sont transmis au chef de projet (dépôt public). Tout le reste est vert ; une seconde passe sur la seule différence suffira.
+
+### Tests lancés
+- `pnpm check` : vert, 3 821 réussis, 2 sautés.
+- e2e de l'administration : 57 réussis, avec les deux ajouts ci-dessous. Connexion, langue, adresse inconnue, session : 423 réussis, 17 sautés. Présentation, accueil, thème et lien de rendez-vous, sur trois projets : 122 réussis, 18 sautés. Suite complète : à la CI.
+
+### Critères d'acceptation
+- CA1 : ✅ parcours complet ; clé tirée une fois malgré un double appui ; retour en arrière et rechargement sans clé ni code de secours.
+- CA2 à CA5 : ✅ e2e, tests unitaires et captures, liste vide comprise.
+- CA6 : ❌ identique pour les six adresses du test, mais pas pour toutes les adresses sous `/admin`.
+- CA7 : ✅ en-têtes, `noindex` ; aucun lien ailleurs.
+- CA8 : ✅ le test échoue si une garde manque.
+- CA9 : ✅ réponse entière relue ; seuls partent nom, e-mail, numéro, état et dates du professionnel.
+- CA10 : ⚠️ ouvert : captures à valider par le porteur, suite complète à la CI.
+- CA11, CA12 : ✅ suspensions à la main non comptées ; deux décimales toujours ; consignes jamais envoyées.
+- CA13 : pas codé, attend le porteur.
+
+### Conditions de vérification
+Téléphone et ordinateur, Chromium et WebKit, 320 px, 200 %, clavier, axe, hors ligne, nom très long : ✅. 1 000 professionnels : réponse en 0,2 s (0,55 s la première fois), 1,2 Mo avant compression, recherche en moins de 0,1 s, sur le poste.
+
+### Revue de code
+Important :
+- CA6 : voir le verdict. Ajouter les adresses manquantes à `HIDDEN_ADDRESSES` (`administration.spec.ts`).
+
+Mineur :
+- Limites d'en-tête sur des requêtes fabriquées, sans contenu ni accès : une se corrige avec le point précédent, les autres viennent de Next.js et peuvent être acceptées.
+- La maquette (partie 6) demande d'annoncer les résultats de la recherche ; seul « Aucun professionnel ne correspond. » l'est. Texte du nombre à fixer par le PO, ou écart à accepter.
+
+Sans remarque : actions appelées directement par un visiteur, un professionnel, ou l'administrateur sans code récent (aucune clé, aucune donnée) ; données de navigation et préchargement ; `proxy.ts` sans effet sur les autres pages ; `subscription-settings.ts` ajoute un champ, `isOpen` est inchangé ; règle des classes gauche / droite : 24 classes interdites toujours détectées.
+
+### Tests ajoutés par la QA
+- Retour en arrière après la déconnexion : « introuvable », sans la liste.
+- Accès expiré pendant l'usage : le lien de l'en-tête et la relecture mènent à l'écran du code.
+
+### Contre-épreuves (annulées, `git diff` vide)
+Sept, chacune fait échouer son test : garde retirée d'une page ; en-tête forgé gardé ; prix sans décimales ; classe `pr-4` ajoutée ; réécriture d'un niveau retirée ; double appui non bloqué ; âge du code ignoré (deux tests, dont l'ajout).
+
+### Non vérifié
+Essai sur appareil ; vraie application d'authentification et lien `otpauth://` ; écran « liste illisible » (relu, pas affiché) ; comportement derrière le relais de l'hébergeur.

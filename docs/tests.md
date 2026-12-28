@@ -2443,8 +2443,12 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard proxy` ; `pnpm te
 | 059K-10 | client d'un professionnel | absent de la réponse | `administration.spec.ts` |
 | 059K-11 | chaque page et action sous `/admin` ; `forAdmin` ailleurs ; `loading.tsx` | garde en première instruction, sinon échec | `admin-guard-placement.test.ts` |
 | 059K-12 | 320 px, police à 200 %, nom très long, 120 lignes, clavier, hors ligne | rien de coupé, aucun défaut bloquant d'axe | `administration.spec.ts` |
+| 059K-13 | retour en arrière après la déconnexion | « introuvable », la liste n'est pas reprise de la mémoire du navigateur | `administration.spec.ts` |
+| 059K-14 | accès expiré pendant l'usage | lien de l'en-tête et relecture : écran du code | idem |
 
-Non couvert : essai sur appareil ; vraie application d'authentification.
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-k.
+
+Non couvert : essai sur appareil ; vraie application d'authentification ; écran « liste illisible ».
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
