@@ -2522,7 +2522,7 @@ Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.in
 Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
 
 ### 7.101 « Votre abonnement », bandeau de l'agenda et « Votre lien » (ticket 059-j) — besoins US-P2, US-P3, US-P5 ; maquette `p12-votre-abonnement.md`
-Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
+Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view subscription-cards`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
@@ -2538,6 +2538,8 @@ Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/d
 | 059J-10 | compte suspendu : agenda, visio, annulation, clients, « Votre compte », suppression du compte | tout fonctionne | idem |
 | 059J-11 | abonnement illisible, puis rétabli ; hors ligne | erreur et « Réessayer » sur P12 ; agenda, « Votre lien » et Réglages s'affichent | idem, `pro-subscription.int.test.ts` |
 | 059J-12 | trois thèmes, fr et ar, 320 px, 200 %, adresse e-mail très longue, clavier, axe | rien de coupé ni superposé, point du bon côté | `votre-abonnement.spec.ts` |
+| 059J-13 | adresse de contact absente, ou très longue | seules les phrases qui la citent disparaissent ; adresse entière, en texte, de gauche à droite | `subscription-cards.test.tsx` |
+| 059J-14 | avec visio ; sans visio puis avec ; grâce après un mois payé, avec et sans visio ; consignes parties en grâce et suspendu | phrases et dates exactes ; captures avec `CAPTURES_DIR` | `votre-abonnement.spec.ts` |
 
 Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
 

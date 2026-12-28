@@ -1,6 +1,6 @@
 # Ticket 059-j — « Votre abonnement », bandeau de l'agenda et « Votre lien »
 
-- **Statut** : en revue (code et tests faits ; revue + QA, recette PO, captures et CI à venir)
+- **Statut** : en revue (revue + QA verte le 28/12/2026 ; restent la correction demandée par le PO, les captures à valider et la CI)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-e ; maquettes validées- **Besoins** : US-P2, US-P3, US-P5
@@ -99,3 +99,56 @@ Faite le 2026-12-28.
 - Agenda vide et réservations arrêtées : l'invitation « Envoyez votre lien à vos clients » reste affichée sous le bandeau. Aucun texte n'est prévu pour ce cas.
 
 **Non vérifié** : appareil réel, appli Android, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Restent la correction demandée par le PO (agenda vide quand les réservations sont fermées), à revérifier une fois faite, les captures à valider par le porteur et la suite e2e complète en CI (CA9).
+
+### Tests
+| Commande | Résultat |
+|---|---|
+| `pnpm check` (avant les ajouts de la QA) | vert, 3 996 tests |
+| `subscription-cards.test.tsx` (ajouté), lint et types | 3 réussis, verts |
+| e2e `votre-abonnement`, avec LiveKit local | 30 réussis, dont 4 ajoutés |
+| e2e `votre-lien`, `reservations-fermees`, `agenda-*`, `reglages*` | 551 réussis, 92 sautés, 0 échec |
+
+**Test instable confirmé, antérieur au ticket** : `agenda-mois.spec.ts:680`, webkit-desktop, `page.goto` interrompu par une autre navigation. Même poste, chargé : 1 échec sur 30 avec ce ticket, 5 sur 40 avec le code de `develop` d'où part la branche. Non modifié ; à traiter dans un ticket à part.
+
+### Critères d'acceptation
+- CA1, CA10 : ✅ les cinq états et toutes les formules, dans l'ordre du PO. Les 37 textes du ticket, comparés aux avis par un script, sont identiques en français et en arabe, aux espaces insécables près.
+- CA2 : ✅ ni prix, ni consignes, ni motif dans le HTML, les données de navigation et les scripts ; aucun lien ni bouton dans les cartes ; pas de détection de l'appli.
+- CA3 : ✅ envoi `SENT`, de cette échéance et de ce compte seulement. Les quatre sortes d'e-mail retenues portent bien les consignes.
+- CA4 : ✅ bords vérifiés à la minute (− 7, échéance, + 7) ; bandeau en Jour, Semaine et Mois. Sans bandeau, les places de la grille sont les mêmes qu'avant.
+- CA5 : ✅ « Votre lien » et le calcul des créneaux appellent la même fonction, `isBookingPageClosed`.
+- CA6 : ✅ sans les réglages : ni ligne, ni bandeau, ni message, et 404.
+- CA7, CA8 : ✅.
+- CA9 : ⚠️ axe vert ; suite complète en CI et captures à valider.
+- Sécurité : ✅ lecture par le compte de la session seulement.
+- Conditions : ✅ trois thèmes, deux langues, 320 px, 200 %, clavier, lien du bandeau de 48 px, adresses longues.
+
+### Cas jugés par le PO sans capture
+« Avec visio » seul, « sans visio puis avec visio », grâce après un abonnement payé (avec et sans visio), consignes parties en grâce et suspendu : affichés correctement, sur téléphone et ordinateur, en français et en arabe. Test ajouté ; `CAPTURES_DIR` en fait aussi les captures (`50-` à `54-`).
+
+### Défauts mineurs, non bloquants
+1. `reglages/page.tsx` : une ligne du commentaire d'en-tête dépasse largement 110 colonnes.
+2. « Votre lien », formule sans visio et **aucune** plage : deux avertissements à la fois, « Vos clients ne peuvent pas réserver avec ce lien… » et « Vous n'avez pas encore indiqué vos créneaux… ». Les deux sont vrais. Lu dans le code, pas vu à l'écran ; à trancher par le PO.
+3. Agenda sur téléphone, sans rendez-vous : l'espace sous le bandeau est double, car la ligne du lien est vide. Elle l'était déjà avant le ticket.
+4. Une date peut être coupée en fin de ligne (« 22 / janvier 2027 »).
+
+### Contre-épreuves
+Seize mutations, toutes rouges, toutes annulées.
+
+| Où | Mutations |
+|---|---|
+| Domaine | échéance − 7 exclue ; lien fermé sans regarder la visio ; page montrée avant l'ouverture |
+| Base | envoi raté, autre échéance, autre compte acceptés |
+| Vue | « Pour ajouter la visio » en grâce ; formule lue dans `plan` ; « Comment payer » pour un compte suspendu à la main ; envoi annoncé sans envoi |
+| Lecture, cartes | panne révélée avant l'ouverture ; adresse absente affichée |
+| Navigateur, site reconstruit | ligne des Réglages toujours là ; « Votre lien » jamais fermé ; lien `mailto:` dans les cartes ; pas de bandeau en Mois |
+
+### Ajouts de la QA
+- `subscription-cards.test.tsx` : adresse de contact absente ou très longue (059J-13).
+- `votre-abonnement.spec.ts` : les cas jugés sans capture (059J-14).
+
+### Non vérifié
+Appareil réel, appli Android, lecteur d'écran ; bandeau d'un agenda resté ouvert à minuit ; arabe non relu par une personne de langue maternelle.
