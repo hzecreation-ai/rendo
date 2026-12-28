@@ -1,10 +1,10 @@
 # BUG-058 — Mise en route : au retour du navigateur depuis « Vos créneaux », « Votre profil » est vide, et ce qui est retapé est perdu sans message
 
-- **Statut** : à corriger, une fois le comportement attendu tranché par le PO
+- **Statut** : corrigé, à passer en revue + QA
 - **Gravité** : majeure (une correction faite pendant la mise en route est perdue en silence, et l'étape « Vos créneaux » est sautée ; ce qui est déjà en base reste intact)
 - **Trouvé le** : 28/12/2026, par le développeur du BUG-057 ; reproduit par sa QA
 - **Tickets liés** : 009 (P2, CA6), 010 (P3), 040-a (preuve du numéro, CA5), BUG-057
-- **Branche** : `fix/BUG-058-profil-vide-au-retour-depuis-vos-creneaux`
+- **Branche** : `fix/BUG-058-profil-vide-au-retour`
 
 ## Étapes pour reproduire
 1. Créer un compte. Sur « Votre profil » (P2), taper « Nadia Tasi » (faute de frappe), un métier et un numéro, puis « Continuer » : « Vos créneaux » (P3) s'ouvre.
@@ -12,7 +12,7 @@
 3. Retaper le profil avec « Nadia Tazi », un autre métier et un autre numéro, puis « Continuer ».
 
 ## Attendu
-**À trancher par le PO.** Dans tous les cas, une saisie n'est jamais perdue sans le dire.
+**Tranché par le PO : option A** (avis ci-dessous). Dans tous les cas, une saisie n'est jamais perdue sans le dire.
 
 | Option | Au retour depuis P3 | Pour | Contre |
 |---|---|---|---|
@@ -20,7 +20,20 @@
 | B | l'agenda | aucun champ vide, correction très courte | P3 est sautée ; le professionnel ne peut pas corriger sur place |
 | C | P3 de nouveau | la mise en route continue | le retour semble sans effet ; pour corriger, il faut trouver le lien « Retour » |
 
-Second cas, à trancher aussi : P2 ouvert une seule fois pour prouver un numéro déclaré (`?retour=`). La mise en route est déjà finie : la QA conseille de rouvrir la page demandée au départ.
+Second cas, tranché aussi (point 5) : P2 ouvert une seule fois pour prouver un numéro déclaré (`?retour=`). La mise en route est déjà finie : la QA conseille de rouvrir la page demandée au départ.
+
+### Avis PO (2026-12-28) : option A
+**Raison** : le retour du navigateur doit faire la même chose que le lien « Retour » de P3. Corriger une faute dans son nom, que les clients verront, est un geste courant. B et C empêchent de le faire, et une saisie ne doit jamais être perdue sans message.
+
+**Comportement attendu**
+1. Mise en route non finie (aucun créneau enregistré), retour depuis P3 : P2 s'affiche **rempli avec les valeurs enregistrées**, modifiable. « Continuer » enregistre et mène à P3.
+2. Numéro changé : même parcours de preuve qu'à la première saisie. Numéro ou adresse déjà prouvé et inchangé : pas de nouveau code.
+3. Codes suspendus : même résultat, et P3 n'est pas sautée.
+4. Des créneaux sont enregistrés : P2 renvoie à l'agenda, comme aujourd'hui. On corrige dans les Réglages.
+5. Cas `?retour=` : une fois le numéro prouvé, revenir en arrière rouvre la page demandée au départ.
+6. Dans tous les cas, un envoi refusé parce que la page est périmée ne jette pas la saisie en silence.
+
+CA6 du ticket 009 à préciser : un profil complet n'est plus réécrit par P2 **une fois la mise en route finie**. Aucun texte nouveau.
 
 ## Obtenu
 Reproduit sur un site construit, pas sur un appareil réel.
@@ -51,13 +64,50 @@ Pour l'option A : déclarer P2 périmée dans tous les cas, et faire accepter pa
 Tests à écrire, rouges avant la correction, preuve du numéro éteinte puis allumée : première saisie, `page.goBack()`, puis l'attendu choisi ; après un second « Continuer », lire la base. Même chose pour `?retour=`. Taille : S.
 
 ## Correction
+Une seule règle nouvelle : profil complet et **aucun créneau enregistré** = mise en route pas finie. P2 se comporte alors comme s'il était rouvert par « Retour » de P3.
+
+- **Garde de P2** (`server/pro-guard.ts`) : profil complet sans créneau → P2 rempli ; avec créneaux → agenda ; avec `?retour=` → la page demandée. Une lecture des créneaux en plus à chaque ouverture ou envoi de P2.
+- **Action de P2** (`profil/actions.ts`) : la page est toujours déclarée périmée avant de passer à la suite, et la saisie est enregistrée tant que la mise en route n'est pas finie.
+- **Page périmée** (`pro-profile/unsaved-input.ts`) : l'envoi est comparé à ce qui est enregistré. Rien de différent : écran suivant. Sinon, si P2 ne peut plus l'enregistrer : rien n'est écrit, saisie gardée, message existant `proProfile.error.saveFailed`.
+- **Codes suspendus puis rétablis avant tout créneau** : après la preuve du numéro, P3 au lieu de l'agenda (`profile-next-path.ts`).
+
+Inchangé : lien `?depuis=creneaux` (il ouvre P2 même avec des créneaux), refus d'un numéro pris par un autre compte, lien de réservation créé une seule fois.
+
+### Points à confirmer
+1. **PO, point 2 de l'avis** : un numéro **déjà prouvé** reste en lecture seule sur P2 (040-a, CA6 : le changer passe par les Réglages), comme par le lien « Retour ». L'avis peut se lire autrement ; la règle écrite est gardée. Un numéro seulement déclaré, ou dont le code n'a pas été saisi, se change sur P2 avec le parcours normal.
+2. **PO, point 6** : le message réemployé dit « Réessayez dans un instant ». Mise en route finie dans un autre onglet, réessayer ne suffit pas : il faut passer par les Réglages. Aucun message existant ne le dit mieux.
+3. **PO, lien de réservation** : corriger « Nadia Tasi » en « Nadia Tazi » ne change pas l'adresse publique, qui garde la faute (architecture, partie 5.5).
 
 ## Tests
+- **Avant** : `retour-mise-en-route`, téléphone Chromium, 14 essais : 12 rouges ; 2 verts (agenda une fois les créneaux enregistrés ; page rouverte avant la saisie du code), qui gardent un comportement déjà bon.
+- **Après** : 56 réussis (quatre navigateurs ; preuve éteinte, allumée, codes suspendus ; un passage en arabe ; sans JavaScript).
+- Unitaires et intégration : `unsaved-input.test.ts`, `profile-next-path.test.ts`, `profil/actions.int.test.ts` (garde et action sur une vraie base : numéro d'un autre compte, envois simultanés, numéro ou adresse prouvés jamais remplacés).
+- Specs rejouées, aucun échec, aucun délai dépassé :
+
+| Specs | Réussis | Sautés |
+|---|---|---|
+| `retour-apres-enregistrement`, `preuve-du-numero` | 124 | 0 |
+| `votre-profil`, `connexion-whatsapp-pro` | 156 | 12 |
+| `vos-creneaux` | 126 | 2 |
+| `suivi-envoi-et-code-email`, `theme-du-professionnel`, `session-glissante`, `logo-espace-pro` | 146 | 10 |
+| `parcours-reservation`, `parcours-corriger-supprimer`, `axe-tous-les-ecrans`, `site-installable`, `compte-client-connexion` | 149 | 13 |
+| `pro-connexion`, `reglages-whatsapp` | 236 | 0 |
+
+- Trois tests existants supposaient la mise en route finie sans créneau (`votre-profil`, `vos-creneaux`, `preuve-du-numero`) : ils en enregistrent maintenant un, leurs vérifications sont inchangées.
+- `pnpm check` : vert (4 111 tests).
+
+Non vérifié : appareil réel ; page gardée telle quelle par Safari au retour (cache de navigation) ; suite e2e complète (CI).
 
 ## Comment tester
-- Test ciblé : `pnpm test:e2e retour-apres-enregistrement`
+- Test ciblé : `pnpm test:e2e retour-mise-en-route`
 - Sur l'appareil de test : les trois étapes ci-dessus, avec le geste de retour du téléphone.
 
 ## Fichiers modifiés
+Dans `apps/web/src/` :
+- `server/pro-guard.ts`, `server/whatsapp/auth-code-senders-hidden.test.ts`
+- `app/(app)/pro/(espace)/profil/` : `page.tsx`, `actions.ts`, `actions.int.test.ts` (nouveau)
+- `pro-profile/` : `unsaved-input.ts` et son test (nouveaux), `profile-next-path.ts` et son test
+
+Dans `e2e/tests/` : `retour-mise-en-route.spec.ts` (nouveau), `votre-profil.spec.ts`, `vos-creneaux.spec.ts`, `preuve-du-numero.spec.ts`. Et `docs/tests.md` (partie 7.109), ticket 009 (CA6).
 
 ## Revue + QA

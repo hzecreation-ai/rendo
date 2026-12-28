@@ -153,3 +153,8 @@ Dans `retour-apres-enregistrement.spec.ts`, quatre navigateurs : enregistrement 
 - Appareil réel, suite e2e complète (CI).
 - Fusion avec le `develop` du moment : la branche n'est plus à jour depuis l'arrivée du 059-m. Aucun conflit d'après `git merge-tree`.
 - P2 avec preuve par e-mail (compte ouvert par WhatsApp) : lecture du code seulement.
+
+### Avis PO sur les remarques mineures (2026-12-28) : acceptées pour la première version
+1. Réseau lent, écran d'avant affiché jusqu'à la réponse : accepté, une valeur juste un peu plus tard vaut mieux qu'une valeur fausse tout de suite.
+2. « Vos créneaux » repart du haut de la page : accepté, rien n'est perdu.
+3. Hors ligne, « Pas de connexion internet » puis l'écran se rouvre seul : accepté.
