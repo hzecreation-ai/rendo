@@ -1,6 +1,6 @@
 # Ticket 059-q — Formules « Sans visio » et « Avec visio » : la règle
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : terminé, PR #153
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b et 059-c, avec leurs compléments « formules »
