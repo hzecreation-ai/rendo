@@ -2004,7 +2004,7 @@ Limite : une lecture **partielle** (un nom en lettres latines lu, tout l'arabe s
 
 ### 7.75 Parcours de bout en bout, tous interrupteurs allumés (ticket 029-a) — périmètre points 1 à 7 et précisions ; architecture, partie 11
 
-**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
+**Stratégie.** Un cinquième serveur (port +4, projets « …-all-on ») est réglé comme la future production : `AGENDA_VIEWS_VISIBLE`, `REMINDERS_VISIBLE`, `VIDEO_VISIBLE`, `CLIENT_ACCOUNT_VISIBLE` et `PRO_WHATSAPP_LOGIN_VISIBLE` allumés, services faux, LiveKit local, abonnement ouvert avec des valeurs fictives (ticket 059-i), garde de production éteinte (`SEARCH_INDEXING` vide). Il a **sa propre base** (`…_all_on`) : la tâche planifiée lancée par un parcours traite toute la base, elle ne doit pas envoyer les messages des autres tests.
 
 Les parcours ne vérifient pas ce que les specs d'écran prouvent déjà (textes exacts, refus, mise en page) : ils suivent une personne jusqu'à ce que **l'autre** voie le résultat.
 
@@ -2369,7 +2369,21 @@ Commandes : `pnpm --filter @rdv/db test closed` ; `pnpm --filter @rdv/web test b
 
 Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-e.
 
-Non couvert : lecture des réglages par les pages C1 et C2, et site construit avec l'abonnement ouvert (059-i).
+Lecture des réglages par C1 et C2, site construit avec l'abonnement ouvert : partie 7.93.
+
+### 7.93 Page du client quand les réservations sont fermées (ticket 059-i) — besoins US-C1 à US-C3 ; maquette `c1-reservations-fermees.md`
+Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75) : l'abonnement y est ouvert depuis le 1er janvier 2026, avec des prix fictifs. Un professionnel créé par un test est en essai ; `helpers/subscription.ts` crée les autres cas.
+
+| Id | Cas | Attendu |
+|---|---|---|
+| 059I-01 | page fermée, trois thèmes, `fr` et `ar`, nom très long, 320 px, 200 % | textes exacts, ni jour, ni heure, ni bouton ; liens du bas ; axe |
+| 059I-02 | essai fini, sans suspension à la main ; compte en essai | C1 et C2 fermées ; C1 et C2 ouvertes |
+| 059I-03 | réponse du serveur, données de navigation, aperçu du lien, scripts | même page pour les deux suspensions, aucun mot sur la raison, aperçu inchangé |
+| 059I-04 | fermeture pendant la réservation, avec et sans JavaScript | retour ici, erreur avec le focus, aucun rendez-vous ; avec JavaScript, l'erreur part au rechargement |
+| 059I-05 | réouverture | créneaux affichés au chargement suivant |
+| 059I-06 | « Choisir un autre créneau » depuis « Votre rendez-vous » | page fermée ; clavier : langue, puis bas de page |
+| 059I-07 | sans visio, aucune plage sur place | page fermée, et erreur si cela arrive pendant une réservation |
+| 059I-08 | sans visio, plages sur place | elles seules ; « plus disponible » au retour ; « aucun créneau libre » si tout est pris |
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
