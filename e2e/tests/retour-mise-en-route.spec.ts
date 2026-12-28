@@ -396,3 +396,130 @@ test("codes suspendus : retour depuis P3, P2 rempli, la correction est enregistr
   });
   expect(whatsAppMessagesTo(phone)).toEqual([]);
 });
+
+// Revue + QA : pages périmées, au second temps, avec `?retour=`, et sans JavaScript.
+
+/** Compte de cette adresse, numéro prouvé dans un autre onglet. */
+function proveElsewhere(email: string, phone: string) {
+  runSql(
+    `UPDATE "Professional" SET "declaredPhoneE164" = NULL ` +
+      `WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = '${email}'); ` +
+      `UPDATE "User" SET "phoneNumber" = '${phone}', "phoneNumberVerified" = true WHERE "email" = '${email}';`,
+  );
+}
+
+test("deux onglets au code : le second numéro ne remplace pas celui déjà prouvé, message @pro-whatsapp-on", async ({
+  page,
+  context,
+}) => {
+  const email = await signIn(page);
+  const other = await context.newPage();
+  await useOwnClientIp(other);
+  await other.goto("/pro/profil");
+  const [first, second] = [uniqueMobile(), uniqueMobile()];
+  await fillProfile(page, { name: "Nadia Tazi", profession: "Coach", phone: first });
+  await pressContinue(page);
+  await waitForCodeStep(page, TEXTS.fr.codeTitle);
+  await fillProfile(other, { name: "Nadia Alami", profession: "Coach", phone: second });
+  await pressContinue(other);
+  await proveNumber(other, second);
+  await expect(other).toHaveURL(P3);
+
+  // Code juste, mais la page est périmée.
+  await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(first));
+  await pressContinue(page);
+  await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+  expect(stored(email)).toMatchObject({ name: "Nadia Alami", declared: null, proven: second });
+});
+
+test("compte ouvert par WhatsApp, au code e-mail : une autre adresse prouvée ailleurs reste, message @pro-whatsapp-on", async ({
+  page,
+}) => {
+  const phone = uniqueMobile();
+  await page.goto(`${LOGIN_PATH}?moyen=whatsapp`);
+  await page.getByLabel(TEXTS.fr.phone).fill(typed(phone));
+  await page.getByRole("button", { name: "Recevoir un code sur WhatsApp", exact: true }).click();
+  await waitForCodeStep(page, "Saisissez votre code");
+  await page.getByLabel(TEXTS.fr.code).fill(await readWhatsAppCode(phone));
+  await pressContinue(page);
+  await expect(page).toHaveURL(P2);
+  const [asked, proven] = [uniqueEmail(), uniqueEmail()];
+  await fillProfile(page, { name: "Nadia Tazi", profession: "Coach" });
+  await page.getByLabel("Votre adresse e-mail").fill(asked);
+  await pressContinue(page);
+  await waitForCodeStep(page, "Confirmez votre adresse e-mail");
+  runSql(`UPDATE "User" SET "email" = '${proven}', "emailVerified" = true WHERE "phoneNumber" = '${phone}';`);
+  createProfessionalProfile(proven, "CLAY", `e2e-${randomUUID()}`, null);
+
+  await page.getByLabel(TEXTS.fr.code).fill(await readLoginCode(asked));
+  await pressContinue(page);
+  await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+  await expect(nameField(page)).toHaveValue("Nadia Tazi");
+  expect(stored(proven)).toMatchObject({ name: "Professionnel e2e", proven: phone });
+});
+
+test("?retour=, numéro prouvé dans un autre onglet : message, saisie gardée, rien d'écrit @pro-whatsapp-on", async ({
+  page,
+}) => {
+  const email = await signIn(page);
+  const phone = uniqueMobile();
+  createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`, phone);
+  addWeeklyAvailability(email);
+  await page.goto("/pro/clients");
+  await waitForHydratedField(nameField(page));
+  proveElsewhere(email, phone);
+  await nameField(page).fill("Nadia Tazi");
+  await pressContinue(page);
+  await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+  await expect(nameField(page)).toHaveValue("Nadia Tazi");
+  expect(stored(email).name).toBe("Professionnel e2e");
+  expect(whatsAppMessagesTo(phone)).toEqual([]);
+});
+
+test.describe("page périmée sans JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("autre numéro prouvé ailleurs : message, saisie gardée, rien d'écrit @pro-whatsapp-on", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`, null);
+    const proven = uniqueMobile();
+    proveElsewhere(email, proven);
+    await nameField(page).fill("Nadia Tazi");
+    await phoneField(page).fill(typed(uniqueMobile()));
+    await pressContinue(page);
+    await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+    await expect(nameField(page)).toHaveValue("Nadia Tazi");
+    expect(stored(email)).toMatchObject({ name: "Professionnel e2e", proven });
+  });
+
+  test("mise en route finie ailleurs : message, saisie gardée, rien d'écrit", async ({ page }) => {
+    const email = await signIn(page);
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+    addWeeklyAvailability(email);
+    await nameField(page).fill("Nadia Tazi");
+    await phoneField(page).fill(typed(uniqueMobile()));
+    await pressContinue(page);
+    expect(stored(email).name).toBe("Professionnel e2e");
+    await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+    await expect(nameField(page)).toHaveValue("Nadia Tazi");
+  });
+
+  test("?retour=, numéro prouvé ailleurs : message, saisie gardée, rien d'écrit @pro-whatsapp-on", async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+    const phone = uniqueMobile();
+    createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`, phone);
+    addWeeklyAvailability(email);
+    await page.goto("/pro/clients");
+    await expect(page).toHaveURL(/\/pro\/profil\?retour=/);
+    proveElsewhere(email, phone);
+    await nameField(page).fill("Nadia Tazi");
+    await pressContinue(page);
+    expect(stored(email).name).toBe("Professionnel e2e");
+    await expect(page.locator("main [role=alert]")).toHaveText(SAVE_FAILED);
+    await expect(nameField(page)).toHaveValue("Nadia Tazi");
+  });
+});
