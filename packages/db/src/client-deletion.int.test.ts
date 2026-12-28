@@ -5,7 +5,7 @@ import { createDbClient } from "./client";
 import { RecordNotFoundError, UpcomingAppointmentsChangedError } from "./errors";
 import type { Client, Professional } from "./generated/prisma/client";
 import { type ProfessionalScope, forProfessional } from "./professional-scope";
-import { createTestProfessional, testAppointmentData } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData } from "./testing";
 
 // Ticket 035 : le professionnel supprime un client depuis sa fiche (P8). Une seule transaction ; rendez-vous à venir
 // supprimés sans message (décision 50) ; créneaux libérés ; liens personnels morts ; compteurs gardés ; compte du
@@ -174,15 +174,19 @@ describe("deleteClient (ticket 035)", () => {
     await appointmentAt(2);
     await scope.deleteClient(client.id);
 
-    const appointmentId = await scope.bookAppointment({
-      bookedName: "Youssef",
-      phoneE164: client.phoneE164,
-      startsAt: at(2),
-      endsAt: at(3),
-      mode: "VIDEO",
-      bookingKey: randomUUID(),
-      reminders: [],
-    });
+    const appointmentId = await scope.bookAppointment(
+      {
+        bookedName: "Youssef",
+        phoneE164: client.phoneE164,
+        startsAt: at(2),
+        endsAt: at(3),
+        mode: "VIDEO",
+        bookingKey: randomUUID(),
+        reminders: [],
+      },
+      SUBSCRIPTION_NOT_OPEN,
+      new Date(),
+    );
 
     const appointment = await scope.getAppointment(appointmentId);
     expect(appointment?.clientId).not.toBe(client.id);

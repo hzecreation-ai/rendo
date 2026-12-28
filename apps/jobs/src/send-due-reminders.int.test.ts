@@ -10,7 +10,10 @@ import {
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  suspendTestProfessional,
   testAppointmentData,
+  testPaymentData,
+  withoutSubscriptionTables,
 } from "@rdv/db/testing";
 import { buildCancelledByProMessage, buildReminderMessage } from "@rdv/i18n";
 import { FakeWhatsAppClient, type FakeSentWhatsAppMessage } from "@rdv/integrations";
@@ -648,5 +651,27 @@ describe("journal (CA7) et passage complet", () => {
     expect(result.purge).toMatchObject({ deletedAccessLinks: 1 });
     expect(logs[0]).toMatch(/^Rappels : 1 envoyé/);
     expect(await db.accessLink.count({ where: { tokenHash: "hash-expire-de-test" } })).toBe(0);
+  });
+});
+
+describe("réservations fermées après coup (ticket 059-e, CA6 et CA10)", () => {
+  it("suspendu et passé « Sans visio » : les deux rappels d'une visio partent, sans que l'abonnement soit lu", async () => {
+    const appointment = await bookAppointment(new Date("2027-01-13T16:00:00Z"), { mode: "VIDEO" });
+    await suspendTestProfessional(db, pro.id);
+    await db.subscriptionEntry.create({ data: testPaymentData(pro.id, { plan: "WITHOUT_VIDEO" }) });
+    try {
+      await withoutSubscriptionTables(db, async () => {
+        const { clock, run, whatsApp } = setup("2027-01-12T16:02:00Z", { isVideoVisible: true });
+        expect(await run()).toMatchObject({ sent: 1, failed: 0 });
+        clock.now = new Date("2027-01-13T15:02:00Z");
+        expect(await run()).toMatchObject({ sent: 1, failed: 0 });
+        expect(whatsApp.sentMessages[1]?.urlButton).toBeDefined();
+      });
+      expect((await reminderOf(appointment.id, "DAY_BEFORE")).status).toBe("SENT");
+      expect((await reminderOf(appointment.id, "HOUR_BEFORE")).status).toBe("SENT");
+    } finally {
+      await db.subscriptionSuspension.deleteMany({});
+      await db.subscriptionEntry.deleteMany({});
+    }
   });
 });

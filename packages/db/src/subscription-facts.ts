@@ -2,6 +2,12 @@
 // de l'échéance (`@rdv/domain`), et rien d'autre. Ni montant, ni note, ni motif : ils ne servent qu'à l'administration.
 //
 // Ne lit ni `Client` ni `Appointment`. L'appelant a déjà vérifié de quel professionnel il s'agit.
+import {
+  type CalendarDay,
+  type SubscriptionFacts,
+  type SubscriptionStatus,
+  getSubscriptionStatus,
+} from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { SubscriptionEntryKind, SubscriptionPlan } from "./generated/prisma/client";
 
@@ -104,4 +110,38 @@ export async function loadSubscriptionFacts(
     entries: professional.subscriptionEntries.map(toEntryFacts),
     openSuspension: professional.subscriptionSuspensions[0] ?? null,
   };
+}
+
+/**
+ * Ouverture de l'abonnement, telle que la rendent les réglages (`SubscriptionSettings` de `@rdv/domain` convient tel
+ * quel). Pas ouvert : aucune date ne ferme rien ; seules comptent la suspension à la main et la suppression.
+ */
+export type SubscriptionOpening = { isOpen: true; startsOn: CalendarDay } | { isOpen: false };
+
+/** Assemble ce que lit le calcul de `@rdv/domain`. Seul endroit qui le fait (ticket 059-e). */
+export function toSubscriptionFacts(
+  stored: StoredSubscriptionFacts,
+  opening: SubscriptionOpening,
+): SubscriptionFacts {
+  return {
+    profileCreatedAt: stored.createdAt,
+    startsOn: opening.isOpen ? opening.startsOn : null,
+    entries: stored.entries,
+    isManuallySuspended: stored.openSuspension !== null,
+    isDeletionRequested: stored.deletionRequestedAt !== null,
+  };
+}
+
+/**
+ * Abonnement de `professionalId` calculé à l'instant `now` (ticket 059-e, CA4), ou `null` s'il n'existe pas (ou plus).
+ * Dans une transaction qui tient le verrou des réservations, l'état est celui qu'elle peut appliquer.
+ */
+export async function getProfessionalSubscription(
+  db: SubscriptionFactsReader,
+  professionalId: string,
+  opening: SubscriptionOpening,
+  now: Date,
+): Promise<SubscriptionStatus | null> {
+  const stored = await loadSubscriptionFacts(db, professionalId);
+  return stored ? getSubscriptionStatus(toSubscriptionFacts(stored, opening), now) : null;
 }

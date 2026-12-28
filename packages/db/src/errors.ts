@@ -8,6 +8,22 @@ export class SlotTakenError extends Error {
   }
 }
 
+/** Le professionnel ne prend plus de nouveau rendez-vous (ticket 059-e). La raison ne se dit jamais au client. */
+export class BookingClosedError extends Error {
+  constructor() {
+    super("Les réservations de ce professionnel sont fermées.");
+    this.name = "BookingClosedError";
+  }
+}
+
+/** Le professionnel ne prend plus de nouveau rendez-vous en visio ; sur place, oui (ticket 059-e). */
+export class VideoBookingClosedError extends Error {
+  constructor() {
+    super("Les réservations en visio de ce professionnel sont fermées.");
+    this.name = "VideoBookingClosedError";
+  }
+}
+
 /** L'enregistrement demandé n'existe pas chez ce professionnel (ou appartient à un autre). */
 export class RecordNotFoundError extends Error {
   constructor(readonly entity: string) {

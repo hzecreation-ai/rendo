@@ -98,8 +98,11 @@ export interface ValidBooking {
   reminders: NewBookingReminder[];
 }
 
-/** Erreurs d'enregistrement que le parcours sait reconnaître (les autres sont imprévues). */
-export type BookConflict = "SLOT_TAKEN" | "BOOKING_KEY_TAKEN";
+/**
+ * Erreurs d'enregistrement que le parcours sait reconnaître (les autres sont imprévues). `SLOT_UNAVAILABLE` : les
+ * réservations, ou celles en visio, ont fermé depuis l'affichage (ticket 059-e) ; la raison s'arrête aux services.
+ */
+export type BookConflict = "SLOT_TAKEN" | "SLOT_UNAVAILABLE" | "BOOKING_KEY_TAKEN";
 
 export interface BookingServices {
   now(): Date;
@@ -252,11 +255,11 @@ export async function runBooking(
       return { kind: "booked", appointmentId: result.appointmentId };
     }
 
-    // Conflit : relu hors de la transaction qui a échoué. La clé a gagné → double envoi ; sinon, pris par un autre.
+    // Conflit : relu hors de la transaction qui a échoué. La clé a gagné → double envoi ; sinon, pris ou fermé.
     const winner = await services.findByBookingKey(bookingKey);
     if (winner?.phoneE164 === checked.phoneE164)
       return { kind: "booked", appointmentId: winner.appointmentId };
-    if (result.conflict === "SLOT_TAKEN") return { kind: "backToSlots", reason: "SLOT_TAKEN" };
+    if (result.conflict !== "BOOKING_KEY_TAKEN") return { kind: "backToSlots", reason: result.conflict };
     services.log("warn", "C2 : clé de réservation déjà utilisée avec un autre numéro", {
       phone: phoneForLog,
     });

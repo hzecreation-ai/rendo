@@ -202,6 +202,36 @@ describe("envoi de C2 (ticket 015)", () => {
     expect(await runBooking(request(), services)).toEqual({ kind: "backToSlots", reason: "SLOT_TAKEN" });
   });
 
+  it("réservations fermées depuis l'affichage : « plus disponible », sans la raison, personne n'est prévenu (059-e)", async () => {
+    const { services, calls } = fakeServices({ bookResult: { conflict: "SLOT_UNAVAILABLE" } });
+    expect(await runBooking(request(), services)).toEqual({
+      kind: "backToSlots",
+      reason: "SLOT_UNAVAILABLE",
+    });
+    expect(calls.notified).toEqual([]);
+    expect(calls.logs).toEqual([]);
+  });
+
+  it("fermées juste après l'enregistrement du même formulaire : C3 (059-e, CA3)", async () => {
+    const { services } = fakeServices({
+      bookResult: { conflict: "SLOT_UNAVAILABLE" },
+      afterConflict: { appointmentId: "rdv-1", phoneE164: "+212612345678" },
+    });
+    expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-1" });
+  });
+
+  // BUG-053 : le premier envoi est enregistré entre la lecture de la clé et la vérification du créneau du second.
+  it.skip.each<SlotCheck>([{ status: "TAKEN" }, { status: "UNAVAILABLE" }])(
+    "BUG-053 : premier envoi enregistré pendant le second, créneau revérifié $status : C3",
+    async (slot) => {
+      const { services } = fakeServices({
+        slot,
+        afterConflict: { appointmentId: "rdv-1", phoneE164: "+212612345678" },
+      });
+      expect(await runBooking(request(), services)).toEqual({ kind: "booked", appointmentId: "rdv-1" });
+    },
+  );
+
   it("clé déjà enregistrée avec le même numéro (double appui, « Retour ») : C3, rien de compté ni d'écrit", async () => {
     const { services, calls } = fakeServices({
       existing: { appointmentId: "rdv-0", phoneE164: "+212612345678" },
