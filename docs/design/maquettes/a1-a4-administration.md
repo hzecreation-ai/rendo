@@ -87,7 +87,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 
 **Critères d'acceptation**
 1. À l'arrivée sur « Noter un paiement », aucune formule, durée ni moyen n'est coché ; le montant est vide.
-2. Changer la formule ou la durée remet le montant au prix correspondant et refait l'aperçu.
+2. Changer la formule ou la durée refait l'aperçu et remet le montant au prix correspondant, sauf si le montant a été corrigé à la main : il n'est alors pas écrasé (059-m, CA2).
 3. L'avertissement de fermeture n'apparaît que si la visio, ouverte aujourd'hui, ferme dès l'enregistrement.
 4. « Activer la visio » est absent en grâce, en suspension, pendant l'essai sans paiement et quand toute la période est déjà avec visio.
 5. Une fiche ou une ligne sans paiement valable ne montre aucune formule.
@@ -100,7 +100,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 - Journal d'une activation : « Sans visio → Avec visio », avec les noms existants, comme « Actif → Suspendu à la main ».
 
 ## 6. Clavier et lecteur d'écran
-- Ordre : en-tête, retour, titre, situation, actions, historique, coordonnées, compteurs. Au téléphone, le bouton principal est affiché en bas ; dans le code, il suit la situation.
+- Ordre : en-tête, retour, titre, situation, actions, historique, coordonnées, compteurs. Au téléphone, le bouton principal de la fiche est affiché en bas ; dans le code, il suit la situation.
 - Une ligne de A2 est un seul lien, dont le nom contient le nom, l'état et l'échéance.
 - Résultats de recherche annoncés (`role="status"`). Aperçu en `aria-live="polite"`.
 - Durée et moyen : boutons radio dans un `fieldset`. Erreurs reliées au champ (`aria-describedby`, `aria-invalid`), focus sur le premier champ refusé.
@@ -109,6 +109,7 @@ Une fois par jour ou moins, le porteur ouvre l'administration pour répondre à 
 
 ## 7. Mode sombre, police, petit écran
 - `color-scheme: light`, comme le reste du produit.
+- Téléphone, écrans d'action (noter un paiement, annuler une ligne, prolonger, suspendre, réactiver, activer la visio) : barre du bas **non fixée**, bouton juste sous l'aperçu et ses avertissements, pour qu'on les lise avant d'enregistrer (PO, recette du 059-m, 2026-12-28 ; remplace la barre du bas des planches de ces écrans). La fiche A3 garde sa barre fixée.
 - 200 % : une colonne, choix l'un sous l'autre, barre du bas non fixée, tableau des compteurs en lignes. 320 px : aucun défilement horizontal.
 - Zones à toucher de 48 px au moins.
 
