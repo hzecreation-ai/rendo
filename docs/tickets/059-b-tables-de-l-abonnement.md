@@ -1,6 +1,6 @@
 # Ticket 059-b — Tables de l'abonnement, du journal et du second facteur
 
-- **Statut** : en cours (complément « formules », décision 59)
+- **Statut** : en revue (complément « formules », CA8 à CA11 ; le reste est déjà revu)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -21,10 +21,10 @@ Toutes les tables du chantier existent, en **une seule migration**. Une fonction
 - [x] CA7 : `apps/web/src/auth-tables.test.ts` et la liste figée des exports de `@rdv/db` mises à jour ; `pnpm check` vert.
 
 **Complément « formules » (décision 59), avant la fusion, dans la même migration**
-- [ ] CA8 : le tableau « Formules » de l'ADR 010, partie 1, est appliqué : énumération `SubscriptionPlan`, colonne `plan`, genre `VIDEO_ACTIVATED` du registre et du journal, contraintes.
-- [ ] CA9 : la base refuse : un paiement sans formule ; une prolongation avec une formule ; une activation de la visio sans motif, ou avec une formule, un montant, une durée, un moyen, une date de réception, une note ou des jours.
-- [ ] CA10 : `loadSubscriptionFacts` rend `plan` pour un paiement et les lignes `VIDEO_ACTIVATED` (sans leur motif).
-- [ ] CA11 : effacement d'un compte : lignes `VIDEO_ACTIVATED` supprimées, formule gardée sur les paiements.
+- [x] CA8 : le tableau « Formules » de l'ADR 010, partie 1, est appliqué : énumération `SubscriptionPlan`, colonne `plan`, genre `VIDEO_ACTIVATED` du registre et du journal, contraintes.
+- [x] CA9 : la base refuse : un paiement sans formule ; une prolongation avec une formule ; une activation de la visio sans motif, ou avec une formule, un montant, une durée, un moyen, une date de réception, une note ou des jours.
+- [x] CA10 : `loadSubscriptionFacts` rend `plan` pour un paiement et les lignes `VIDEO_ACTIVATED` (sans leur motif).
+- [x] CA11 : effacement d'un compte : lignes `VIDEO_ACTIVATED` supprimées, formule gardée sur les paiements.
 
 ## Fichiers concernés
 - `packages/db/prisma/schema.prisma` et une migration nouvelle
@@ -87,8 +87,16 @@ Aucune colonne ne manque pour 059-d, f, g, h, l, m et n. À savoir :
 
 ### Points d'attention pour la revue
 - Supprimer un `User` abonné sans passer par `eraseAccountForJob` échoue s'il reste une prolongation, une note ou un motif. C'est voulu ; les tests e2e à venir qui suppriment des comptes doivent en tenir compte.
-- Le site et la tâche se déploient **après** la migration : le nouveau client Prisma écrit `twoFactorEnabled` à la création d'un compte.
-- `packages/db/src/testing.ts`, absent de la liste des fichiers, reçoit deux fabriques de lignes de test.
+- Le site démarre **après** la migration : le nouveau client Prisma écrit `twoFactorEnabled` à la création d'un compte. En production, la **tâche planifiée se déploie sans attendre la migration** : dans l'intervalle, l'effacement des comptes échoue sans rien perdre, puis reprend une fois la migration faite (corrigé après la revue + QA, mineur 1).
+- `packages/db/src/testing.ts`, absent de la liste des fichiers, reçoit trois fabriques de lignes de test.
+
+### Complément « formules » (décision 59, 2026-12-28)
+- **Migration modifiée sur place** (pas encore fusionnée ni déployée) : énumération `SubscriptionPlan`, colonne `plan` sans valeur par défaut, genre `VIDEO_ACTIVATED` du registre et du journal, contrainte `SubscriptionEntry_video_activated_fields_check`, contraintes « paiement » et « prolongation » complétées. Les tables sont maintenant accompagnées de huit énumérations.
+- **`loadSubscriptionFacts`** : `plan` sur un paiement ; une activation rendue sans son motif.
+- **Effacement** : supprime tout ce qui n'est pas un paiement ; la formule reste sur les paiements.
+- **Tests** : 17 ajoutés, ceux de la QA gardés (la recherche dans toutes les tables couvre aussi le motif d'une activation). `pnpm check` vert : `@rdv/db` 427, `@rdv/web` 1 568, `domain` 581, `integrations` 244, `i18n` 239, `jobs` 107, racine 180.
+- **Migration réessayée** sur une base neuve, supprimée ensuite : démonstration du code de `develop`, puis migration (comptes, rendez-vous et clients gardés), aucun écart avec `schema.prisma`, démonstration rechargée par l'ancien puis le nouveau code.
+- **Base qui a déjà reçu l'ancienne version** : la recréer. Les tests ne sont pas concernés, ils créent leur propre base à chaque lancement.
 
 ## Revue + QA (28/12/2026)
 
