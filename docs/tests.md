@@ -2393,7 +2393,7 @@ Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-f.
 
 Non couvert : lignes d'accès écrites par les vraies fonctions du 059-g (CA6, après fusion) ; longueur des textes libres (059-m) ; durée de la liste (BUG-054).
 
-### 7.94 Calculateurs gardés par fuseau (BUG-054) — ADR 006
+### 7.95 Calculateurs gardés par fuseau (BUG-054) — ADR 006
 Commande : `pnpm --filter @rdv/domain test time-zone`.
 
 | Id | Cas | Attendu | Test (`time-zone.test.ts`) |
