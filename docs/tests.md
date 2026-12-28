@@ -2579,7 +2579,7 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 |---|---|---|---|
 | 059M-01 | exemple de US-A5 : « 1 an » par erreur, annulé avec un motif, puis « 1 mois » | échéances calculées à la main ; deux e-mails « paiement reçu », aucun pour l'annulation | `administration-paiements.spec.ts`, `admin-actions.int.test.ts` |
 | 059M-02 | formulaire à l'arrivée ; tout oublié | rien de coché, reçu aujourd'hui ; une erreur par champ, premier champ visé, saisie gardée | idem |
-| 059M-03 | montant : prérempli, corrigé à la main, puis formule et durée changées ; virgule, vide, 0, plus de 100 000 DH | jamais écrasé ; erreur à côté du champ, rien d'enregistré | idem |
+| 059M-03 | montant : prérempli, corrigé à la main, puis formule et durée changées ; virgule, vide, 0, lettres, signe moins, trois décimales, plus de 100 000 DH | jamais écrasé ; erreur à côté du champ, propre à un montant illisible ; rien d'enregistré | idem |
 | 059M-04 | date de réception future, ou avant la création du compte | erreur, aperçu retiré | idem |
 | 059M-05 | paiement pendant l'essai, la grâce, après la suspension pour impayé, pendant une suspension à la main | échéance et état annoncés puis enregistrés ; « ne rouvrira pas » dans le dernier cas | idem |
 | 059M-06 | paiement après la suspension, puis annulation : page du client | créneaux rouverts aussitôt, puis refermés | `administration-paiements.spec.ts` |
@@ -2596,6 +2596,7 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 | 059M-17 | compte en suppression, abonnement pas ouvert, ligne ou compte inconnu, adresse directe | action absente et refusée ; retour à la fiche, ou « introuvable » | idem, `administration-paiements.spec.ts` |
 | 059M-18 | écrans d'action pour toute autre personne | réponse d'une adresse inconnue | `administration.spec.ts` |
 | 059M-19 | 320 px, police à 200 %, police large, clavier ; chaque état | rien de coupé ; aucun défaut bloquant d'axe | `administration-paiements.spec.ts` |
+| 059M-20 | téléphone : écrans de paiement et d'annulation ; fiche | bouton juste après l'aperçu et ses avertissements, jamais fixé ; la fiche garde sa barre fixée | `administration-paiements.spec.ts` |
 
 Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
 

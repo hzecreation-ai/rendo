@@ -1,6 +1,6 @@
 # Ticket 059-m — Administration : noter un paiement, annuler une ligne
 
-- **Statut** : codé, à passer en revue + QA, puis recette PO ; captures (CA12) à valider par le porteur
+- **Statut** : recette PO « à corriger », deux points corrigés, à revérifier en QA ; captures (CA12) à valider par le porteur
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-l ; maquettes validées
@@ -84,9 +84,14 @@ Aucune. Factures hors de l'appli : décision 58.2.
 Défaut trouvé par les tests de bout en bout et corrigé : après un envoi sans réponse, le formulaire portait deux clés ; le renvoi n'était pas reconnu et l'écran disait à tort que la situation avait changé.
 
 À regarder en QA et en recette :
-- **à trancher** : au téléphone, barre fixée, on peut enregistrer sans avoir fait défiler jusqu'à l'aperçu. La maquette veut les deux : barre fixée, et aperçu juste au-dessus du bouton « là où une erreur se voit ». Proposition : barre non fixée sur les écrans d'action, à la fin du formulaire ;
 - `admin.cancelEntry.emailMayFollow` est dans un encadré d'information, absent de la maquette ;
-- montant à plus de deux décimales ou illisible : « Indiquez un montant supérieur à 0. », faute de texte propre ;
 - sans JavaScript, le nouveau code fait perdre la saisie.
 
 Tests : `docs/tests.md`, partie 7.102.
+
+## Recette PO (28/12/2026)
+**À corriger, deux points**, sur dossier (captures téléphone, ordinateur, 320 px police à 200 % ; textes et code). Textes conformes aux avis ; échéance, fermeture de la visio, suspension et e-mail « paiement reçu » conformes à US-A4, US-A5 et US-P4.
+À corriger : (1) écrans d'action au téléphone : barre non fixée, bouton juste sous l'aperçu et ses avertissements, vaut aussi pour le 059-n ; (2) `admin.payment.error.amountFormat` pour un montant non vide et illisible.
+Accepté : `admin.cancelEntry.emailMayFollow` en encadré d'information ; retour en arrière puis même saisie, compté comme un second paiement, sans avertissement ; au-delà de 2 heures, changer un choix renvoie au code et la saisie est perdue ; sans JavaScript, saisie perdue au nouveau code. CA2 l'emporte sur le critère 2 de la partie 5 bis de la maquette.
+
+**Corrections faites (28/12/2026)** : (1) dans `ActionForm`, repris par le 059-n, le bouton suit l'aperçu et ses avertissements et n'est plus jamais fixé ; la fiche garde sa barre ; maquette, parties 6 et 7, et test de bout en bout au téléphone ; (2) `admin.payment.error.amountFormat` = « Écrivez le montant en chiffres, avec deux décimales au plus. » pour des lettres, un signe ou plus de deux décimales ; vide ou 0 et montant trop haut inchangés ; (3) maquette, partie 5 bis, critère 2 : un montant corrigé à la main n'est pas écrasé.
