@@ -54,14 +54,27 @@ function toCodeState(result: SecondFactorResult, typed: string): AdminCodeState 
   }
 }
 
+async function checkCode(formData: FormData): Promise<AdminCodeState> {
+  const typed = sentText(formData, "code");
+  const method = sentText(formData, "method") === "BACKUP" ? "BACKUP" : "APP";
+  return toCodeState(
+    await verifySecondFactor(await secondFactorDependencies(), { method, code: typed }),
+    typed,
+  );
+}
+
 /** Code de l'application ou code de secours : juste, il ouvre la liste. */
 export async function verifyCodeAction(_: AdminCodeState, formData: FormData): Promise<AdminCodeState> {
   await requireAdminAccount();
-  const typed = sentText(formData, "code");
-  const method = sentText(formData, "method") === "BACKUP" ? "BACKUP" : "APP";
-  const result = await verifySecondFactor(await secondFactorDependencies(), { method, code: typed });
-  if (result === "VERIFIED") redirect(ADMIN_HOME_PATH);
-  return toCodeState(result, typed);
+  const state = await checkCode(formData);
+  if (state.status === "VERIFIED") redirect(ADMIN_HOME_PATH);
+  return state;
+}
+
+/** Même code, redemandé au milieu d'une action (ticket 059-m, CA10) : pas de renvoi, la saisie attend dans l'écran. */
+export async function renewCodeAction(_: AdminCodeState, formData: FormData): Promise<AdminCodeState> {
+  await requireAdminAccount();
+  return checkCode(formData);
 }
 
 /** Commence la mise en place. La clé, le lien et les codes de secours ne sont que dans cette réponse. */

@@ -91,6 +91,7 @@ export {
   type AdminScope,
   type AdminUnsentNotice,
   type AdminUsageTotals,
+  type EntryToVoid,
   type NewExtension,
   type NewPayment,
   type NewVideoActivation,

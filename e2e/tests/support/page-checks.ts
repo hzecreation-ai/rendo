@@ -239,6 +239,20 @@ export async function layoutProblems(page: Page, scrollerSelector?: string): Pro
 }
 
 /**
+ * Une page défile exprès sous une barre du bas fixée (`ActionBar`, ticket 059-m) : la mesure se fait barre remise à sa
+ * place, sinon tout ce qui passe dessous compterait comme superposé.
+ */
+export async function withBarInFlow(
+  page: Page,
+  measure: (page: Page) => Promise<string[]>,
+): Promise<string[]> {
+  const style = await page.addStyleTag({ content: "main .sticky { position: static !important; }" });
+  const problems = await measure(page);
+  await style.evaluate((element) => (element as Element).remove());
+  return problems;
+}
+
+/**
  * Un seul jeu par page (ticket 032-b, CA12) : un seul élément `data-theme` (donc aucun imbriqué) et une seule
  * couleur de barre du navigateur. Renvoie le jeu de la page. Les aperçus du menu « Thème » (`data-theme-preview`,
  * ticket 032-z) ne comptent pas : ils ne changent ni la barre ni le fond.

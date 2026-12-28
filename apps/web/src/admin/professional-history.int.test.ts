@@ -6,9 +6,11 @@ import {
   createMigratedTestDatabase,
   createTestProfessional,
   dropTestDatabase,
+  forAdminUpToDate,
 } from "@rdv/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toJournalView } from "./journal-view";
+import { toProfessionalListItem } from "./professional-list-view";
 import { toProfessionalRecordView } from "./professional-record-view";
 
 // Ticket 059-l (revue + QA) : trois comptes suivis par les vraies actions, puis relus par la fiche et le journal. Chaque
@@ -48,7 +50,7 @@ const pay = (
   receivedOn = date,
   plan: "WITHOUT_VIDEO" | "WITH_VIDEO" = "WITHOUT_VIDEO",
 ) =>
-  forAdmin(db).recordPayment(on(date), id, {
+  forAdminUpToDate(db).recordPayment(on(date), id, {
     submissionKey: randomUUID(),
     plan,
     months,
@@ -58,16 +60,16 @@ const pay = (
     note: null,
   });
 const extend = (id: string, date: string, days: number) =>
-  forAdmin(db).grantExtension(on(date), id, { submissionKey: randomUUID(), days, reason: "Geste" });
+  forAdminUpToDate(db).grantExtension(on(date), id, { submissionKey: randomUUID(), days, reason: "Geste" });
 const cancel = (id: string, date: string, entryId: string) =>
-  forAdmin(db).voidLastEntry(on(date), id, { entryId, reason: "Erreur" });
+  forAdminUpToDate(db).voidLastEntry(on(date), id, { entryId, reason: "Erreur" });
 
 const activate = (id: string, date: string) =>
-  forAdmin(db).activateVideo(on(date), id, { submissionKey: randomUUID(), reason: "Complément" });
+  forAdminUpToDate(db).activateVideo(on(date), id, { submissionKey: randomUUID(), reason: "Complément" });
 
 /**
  * Situation d'un jour, à sa première et à sa dernière milliseconde (le Maroc est à l'heure GMT) : état, échéance,
- * formule. La liste, qui lit `shownPlan`, doit donner la même formule du jour.
+ * formule. La liste doit donner la même formule du jour, sans le changement à venir (059-k, CA13).
  */
 async function readSituation(id: string, date: string, opening = SUBSCRIPTION_OPEN) {
   const [first, last] = await Promise.all(
@@ -76,12 +78,8 @@ async function readSituation(id: string, date: string, opening = SUBSCRIPTION_OP
       const record = (await forAdmin(db).findProfessional(id, context))!;
       const { statusText, dueText, planText } = toProfessionalRecordView(record).situation;
       const row = (await forAdmin(db).listProfessionals(context)).find((line) => line.id === id)!;
-      const shown = { WITH_VIDEO: "Avec visio", WITHOUT_VIDEO: "Sans visio" };
-      if (planText?.startsWith("Formule")) {
-        expect(plain(planText)).toContain(`Formule : ${shown[row.shownPlan!]}`);
-      } else if (record.status.state !== "DELETING") {
-        expect(row.shownPlan).toBeNull();
-      }
+      const planOfDay = /^Formule : (Avec visio|Sans visio)/.exec(plain(planText) ?? "")?.[1] ?? null;
+      expect(toProfessionalListItem(row).planText, `${date}, liste`).toBe(planOfDay);
       return [statusText, plain(dueText), plain(planText)];
     }),
   );
@@ -163,10 +161,9 @@ describe("historique et journal comparés à un calcul à la main", () => {
   });
 
   it("payé après la suspension, visio activée, puis un an d'avance ; le journal dit la même chose", async () => {
-    const admin = forAdmin(db);
     const id = await createPro("Compte C");
     await pay(id, "2027-02-20", 1);
-    await admin.activateVideo(on("2027-03-01"), id, { submissionKey: randomUUID(), reason: "Complément" });
+    await activate(id, "2027-03-01");
     await pay(id, "2027-03-02", 12, "2027-03-01");
 
     expect(await readHistory(id, "2027-03-03")).toEqual({
@@ -180,7 +177,7 @@ describe("historique et journal comparés à un calcul à la main", () => {
         ["20 février 2027", "Paiement · 1 mois · sans visio", "Échéance : 4 février 2027 → 20 mars 2027"],
       ],
     });
-    const journal = toJournalView(await admin.listActions());
+    const journal = toJournalView(await forAdmin(db).listActions());
     expect(
       journal.items
         .filter(({ professional }) => professional?.name === "Compte C")

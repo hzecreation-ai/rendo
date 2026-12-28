@@ -25,9 +25,9 @@ Ouvrir ton administration avec un code de ton téléphone, voir chaque professio
 | 059-i | Page du client quand les réservations sont fermées | écran (caché) | S | 059-e ; maquette | terminé, PR #160 |
 | 059-j | « Votre abonnement », bandeau de l'agenda, « Votre lien » | écrans (cachés) | M | 059-d, e ; maquette | en revue |
 | 059-r | « Vos créneaux » sans visio, bandeaux de la visio | écrans (cachés) | M | 059-e, j, q ; maquette | à faire |
-| 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | terminé, PR #162 ; CA13 en cours |
+| 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | terminé, PR #162 et #168 |
 | 059-l | Administration : fiche, historique, journal | écrans (cachés) | M | 059-k ; maquette | terminé, PR #164 |
-| 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | en cours |
+| 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | terminé, PR #169 |
 | 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | à faire |
 | 059-o | Inscription, suppression du compte, « Confidentialité » | textes (cachés) | S | 059-e ; maquette | terminé, PR #165 |
 | 059-p | Page « Conditions de l'abonnement » | page publique | S | textes du PO ; maquette | maquette validée |

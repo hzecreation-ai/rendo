@@ -1,4 +1,5 @@
 import { expect, type Page, test as base } from "@playwright/test";
+import { addEntries } from "./helpers/admin-history";
 import {
   ADMIN_CODE_PATH,
   ADMIN_PATH,
@@ -14,6 +15,7 @@ import {
 } from "./helpers/admin-login";
 import { allOn, test as allOnTest } from "./helpers/all-on";
 import { runSql } from "./helpers/database";
+import { enlargeText } from "./support/page-checks";
 
 // Ticket 059-k : captures pour la validation du porteur (administration, A1 et A2). Ne tournent que si `CAPTURES_DIR` est
 // donné (dossier hors du dépôt Git), avec une base à part pour que la liste n'ait que les comptes fictifs, et un seul
@@ -105,6 +107,53 @@ base.describe("captures du ticket 059-k", () => {
       await capture(page, "a1-mise-en-place-non-permise", isMobile);
     },
   );
+});
+
+/** CA13 : un compte par situation de la formule, avec son paiement (noté il y a tant de jours). */
+const PLAN_PEOPLE = [
+  { name: "Nadia Exemple", createdDaysAgo: 64, paid: ["WITHOUT_VIDEO", 34] },
+  { name: "Cabinet Exemple de traduction juridique et assermentée, Fès", createdDaysAgo: 34 },
+  { name: "Karim Exemple", createdDaysAgo: 12 },
+  { name: "Salma Exemple", createdDaysAgo: 20, paid: ["WITHOUT_VIDEO", 2] },
+  { name: "Yasmine Exemple", createdDaysAgo: 40, paid: ["WITHOUT_VIDEO", 10] },
+  { name: "Leïla Exemple", createdDaysAgo: 38, paid: ["WITH_VIDEO", 8] },
+  { name: "Samir Exemple", createdDaysAgo: 45 },
+  { name: "Studio Exemple", createdDaysAgo: 41, paid: ["WITH_VIDEO", 11], isSuspendedManually: true },
+  { name: "سلمى مثال", createdDaysAgo: 40, paid: ["WITH_VIDEO", 10], isDeleting: true },
+] satisfies (Omit<Parameters<typeof createListedProfessional>[0], "email"> & {
+  paid?: ["WITHOUT_VIDEO" | "WITH_VIDEO", number];
+})[];
+
+base.describe("captures du ticket 059-k, formule dans la liste (CA13)", () => {
+  base.skip(!capturesDir, "captures seulement sur demande (CAPTURES_DIR)");
+  base.skip(({ browserName }) => browserName !== "chromium", "captures avec Chromium seulement");
+  base.use({ deviceScaleFactor: 2 });
+
+  base("formule", { tag: "@pro-codes-paused" }, async ({ page, context, baseURL, isMobile }) => {
+    runSql(`DELETE FROM "User" WHERE "email" LIKE '%@${DOMAIN}';`);
+    PLAN_PEOPLE.forEach(({ paid, ...person }, index) => {
+      const email = `formule-${String(index + 1)}@${DOMAIN}`;
+      createListedProfessional({ ...person, email });
+      if (!paid) return;
+      const [plan, recordedDaysAgo] = paid;
+      addEntries(email, [
+        {
+          recordedDaysAgo,
+          effect: { status: ["TRIAL", "ACTIVE"] },
+          payment: { plan, months: 1, amountCentimes: 100, method: "CASH" },
+        },
+      ]);
+    });
+    await signInAsAdmin(context, baseURL, listServer());
+    await page.goto(ADMIN_PATH);
+    const field = page.getByRole("searchbox");
+    await expect(field).toHaveAttribute("data-hydrated", "");
+    await capture(page, "a2-formule", isMobile);
+    if (!isMobile) return;
+    await page.setViewportSize({ width: 320, height: 740 });
+    await enlargeText(page);
+    await capture(page, "a2-formule-320-police-200", isMobile);
+  });
 });
 
 allOnTest.describe("captures du ticket 059-k, mise en place", () => {

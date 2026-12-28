@@ -24,10 +24,16 @@ import {
 } from "./helpers/admin-login";
 import { addClientWithAppointments, uniqueMobile } from "./helpers/database";
 import { uniqueEmail } from "./helpers/pro-login";
-import { blockingAxeViolations, enlargeText, layoutProblems, wideFontProblems } from "./support/page-checks";
+import {
+  blockingAxeViolations,
+  enlargeText,
+  layoutProblems,
+  wideFontProblems,
+  withBarInFlow,
+} from "./support/page-checks";
 
-// Ticket 059-l : fiche d'un professionnel (A3) et journal (A4), en lecture seule. Page cachée aux autres :
-// `administration.spec.ts`. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes.
+// Ticket 059-l : fiche d'un professionnel (A3) et journal (A4). Ses actions : `administration-paiements.spec.ts`. Page
+// cachée aux autres : `administration.spec.ts`. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes.
 
 const NO_BREAK = "\u00A0";
 const JOURNAL_PATH = "/admin/journal";
@@ -50,7 +56,7 @@ async function expectNotFound(page: Page, path: string) {
 // --- Fiche (CA1 à CA6, CA8) -----------------------------------------------------------------------------------------
 
 test(
-  "de la liste à la fiche : situation, coordonnées, compteurs, puis retour ; aucun bouton",
+  "de la liste à la fiche : situation, coordonnées, compteurs, puis retour ; un seul bouton",
   { tag: "@pro-codes-paused" },
   async ({ page, context, baseURL }) => {
     const mark = randomUUID().slice(0, 8);
@@ -106,9 +112,13 @@ test(
       table.getByRole("row", { name: /^Minutes de visio \(par participant\) 60 2\s760$/ }),
     ).toBeVisible();
 
-    // Lecture seule : ni bouton ni lien d'action, ni lien vers l'espace du professionnel.
+    // Retour et « Noter un paiement » (059-m) : aucun autre lien, donc aucun vers l'espace du professionnel.
     await expect(main.getByRole("button")).toHaveCount(0);
-    await expect(main.getByRole("link")).toHaveCount(1);
+    await expect(main.getByRole("link")).toHaveCount(2);
+    await expect(main.getByRole("link", { name: "Noter un paiement" })).toHaveAttribute(
+      "href",
+      `${recordPathOf(email)}/paiement`,
+    );
     await main.getByRole("link", { name: "Professionnels" }).click();
     await expect(page).toHaveURL(new RegExp(`${ADMIN_PATH}$`));
   },
@@ -171,6 +181,8 @@ test(
         "Sans visio → Avec visio",
         due(8),
         `«${NO_BREAK}Complément${NO_BREAK}»`,
+        // La seule ligne annulable : la dernière qui ne l'est pas encore (059-m).
+        "Annuler cette ligne",
       ],
       [formatDay(-9), "Réactivation", due(8)],
       [formatDay(-10), "Suspension", due(8), `«${NO_BREAK}Page trompeuse${NO_BREAK}»`],
@@ -327,10 +339,10 @@ test(
         // La phrase la plus longue, puis l'effet et le motif d'une activation, sur le plus petit écran.
         const size = page.viewportSize()!;
         await page.setViewportSize({ width: 320, height: 740 });
-        expect(await layoutProblems(page), `${label}, 320 px`).toEqual([]);
-        expect(await wideFontProblems(page), `${label}, police large`).toEqual([]);
+        expect(await withBarInFlow(page, layoutProblems), `${label}, 320 px`).toEqual([]);
+        expect(await withBarInFlow(page, wideFontProblems), `${label}, police large`).toEqual([]);
         await enlargeText(page);
-        expect(await layoutProblems(page), `${label}, 320 px, police à 200 %`).toEqual([]);
+        expect(await withBarInFlow(page, layoutProblems), `${label}, 320 px, police à 200 %`).toEqual([]);
         expect(await blockingAxeViolations(page), label).toEqual([]);
         await page.setViewportSize(size);
       }
@@ -731,13 +743,16 @@ test(
       }
       for (const width of [1280, 768, 375, 320]) {
         await page.setViewportSize({ width, height: 740 });
-        expect(await layoutProblems(page), `${path}, ${String(width)} px`).toEqual([]);
+        expect(await withBarInFlow(page, layoutProblems), `${path}, ${String(width)} px`).toEqual([]);
       }
-      expect(await wideFontProblems(page), `${path}, police large`).toEqual([]);
+      expect(await withBarInFlow(page, wideFontProblems), `${path}, police large`).toEqual([]);
       await enlargeText(page);
       for (const width of [1280, 375, 320]) {
         await page.setViewportSize({ width, height: 740 });
-        expect(await layoutProblems(page), `${path}, ${String(width)} px, police à 200 %`).toEqual([]);
+        expect(
+          await withBarInFlow(page, layoutProblems),
+          `${path}, ${String(width)} px, police à 200 %`,
+        ).toEqual([]);
         const overflowing = await page
           .locator("main :is(th, td, dd, dt, li, span)")
           .evaluateAll((all) =>

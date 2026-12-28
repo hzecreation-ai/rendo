@@ -21,6 +21,8 @@ export interface HistoryItem {
   quote: string | null;
   /** Ligne annulée : tout ce qui précède est barré. */
   voided: { dateText: string; lines: string[]; dueText: string | null; quote: string | null } | null;
+  /** Seule ligne qui porte « Annuler cette ligne » : la dernière valable (059-m, CA8). */
+  isVoidable: boolean;
 }
 
 export interface CounterRow {
@@ -42,6 +44,8 @@ export interface ProfessionalRecordView {
   };
   /** Abonnement pas ouvert, ou compte en suppression. */
   notice: string | null;
+  /** « Noter un paiement » : jamais avant l'ouverture ni pour un compte en suppression (059-m, CA11). */
+  canRecordPayment: boolean;
   failedEmails: UnsentEmail[];
   /** Résultat inconnu : peut-être partis. */
   unconfirmedEmails: UnsentEmail[];
@@ -62,6 +66,7 @@ export function toProfessionalRecordView(record: AdminProfessionalRecord): Profe
     },
     // Sans échéance, l'abonnement n'est pas ouvert, même si une suspension à la main l'emporte dans l'état.
     notice: state === "DELETING" ? texts.deleting : dueOn === null ? opening.notOpen : null,
+    canRecordPayment: canActOn(record),
     failedEmails: toUnsentEmails(record, "FAILED", texts.emailFailed),
     unconfirmedEmails: toUnsentEmails(record, "OUTCOME_UNKNOWN", texts.emailUnconfirmed),
     history: toHistory(record),
@@ -96,6 +101,10 @@ export function toProfessionalRecordView(record: AdminProfessionalRecord): Profe
   };
 }
 
+/** Un paiement peut être noté : abonnement ouvert, compte pas en suppression. Suspendu à la main compris. */
+export const canActOn = ({ status }: Pick<AdminProfessionalRecord, "status">): boolean =>
+  status.state !== "DELETING" && status.dueOn !== null;
+
 function toUnsentEmails(
   { unsentNotices }: AdminProfessionalRecord,
   outcome: AdminUnsentNotice["outcome"],
@@ -110,9 +119,9 @@ function toUnsentEmails(
 }
 
 /** Registre et suspensions mêlés, le plus récent d'abord. Une ligne annulée garde la place où elle a été notée. */
-function toHistory({ entries, suspensions }: AdminProfessionalRecord): HistoryItem[] {
+function toHistory({ entries, suspensions, voidableEntryId }: AdminProfessionalRecord): HistoryItem[] {
   return [
-    ...entries.map((entry) => ({ at: entry.recordedAt, item: toEntryItem(entry) })),
+    ...entries.map((entry) => ({ at: entry.recordedAt, item: toEntryItem(entry, voidableEntryId) })),
     // Réactivation avant sa suspension : à la même heure, l'ordre reste juste.
     ...suspensions.flatMap((suspension) => [
       ...(suspension.liftedAt ? [{ at: suspension.liftedAt, item: toLiftedItem(suspension) }] : []),
@@ -126,7 +135,12 @@ function toHistory({ entries, suspensions }: AdminProfessionalRecord): HistoryIt
     });
 }
 
-function toEntryItem(entry: Entry): Omit<HistoryItem, "dateText"> {
+/** Ligne du registre, dans l'historique et sur l'écran qui l'annule. */
+export function toVoidableItem(entry: Entry): HistoryItem {
+  return { ...toEntryItem(entry, entry.id), dateText: formatAdminDay(entry.recordedAt) };
+}
+
+function toEntryItem(entry: Entry, voidableEntryId: string | null): Omit<HistoryItem, "dateText"> {
   const { payment, history } = ADMIN_TEXTS;
   const lines: string[] = [];
   if (entry.amountCentimes !== null && entry.method !== null) {
@@ -147,6 +161,7 @@ function toEntryItem(entry: Entry): Omit<HistoryItem, "dateText"> {
       dueText: dueChangeText(entry.voidedEffect),
       quote: entry.voidReason,
     },
+    isVoidable: entry.id === voidableEntryId,
   };
 }
 
@@ -158,6 +173,7 @@ function toSuspendedItem({ id, reason, suspendedEffect }: Suspension): Omit<Hist
     dueText: dueChangeText(suspendedEffect),
     quote: reason,
     voided: null,
+    isVoidable: false,
   };
 }
 
@@ -170,5 +186,6 @@ function toLiftedItem({ id, liftedEffect }: Suspension): Omit<HistoryItem, "date
     dueText: dueChangeText(liftedEffect),
     quote: null,
     voided: null,
+    isVoidable: false,
   };
 }

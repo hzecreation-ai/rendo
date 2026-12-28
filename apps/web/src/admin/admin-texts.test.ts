@@ -30,6 +30,9 @@ describe("textes de l'administration (ticket 059-k)", () => {
       language: common.language.label,
       thisMonth: proClients.totals.thisMonth,
       allTime: proClients.totals.allTime,
+      saving: common.saving,
+      saved: proAccount.saved,
+      saveFailed: proAccount.error.saveFailed,
     });
   });
 

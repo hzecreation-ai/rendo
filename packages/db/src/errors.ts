@@ -39,7 +39,8 @@ export class RecordNotFoundError extends Error {
  * - `VIDEO_NOT_ACTIVATABLE` : pas actif, ou aucun jour sans visio jusqu'à l'échéance ;
  * - `ALREADY_VOIDED`, `NOT_LAST_ENTRY` : ligne déjà annulée, ou qui n'est pas la dernière valable ;
  * - `ALREADY_SUSPENDED`, `NOT_SUSPENDED` : suspension ou réactivation déjà faite ;
- * - `INVALID_INPUT` : saisie refusée, voir `field`.
+ * - `SITUATION_CHANGED` : l'effet n'est plus celui que l'écran montrait (ticket 059-m, CA9) ;
+ * - `INVALID_INPUT` : saisie refusée, voir `field` ; `TEXT_TOO_LONG` : note ou motif trop long.
  */
 export type AdminActionRefusal =
   | "NOT_FOUND"
@@ -51,11 +52,21 @@ export type AdminActionRefusal =
   | "NOT_LAST_ENTRY"
   | "ALREADY_SUSPENDED"
   | "NOT_SUSPENDED"
-  | "INVALID_INPUT";
+  | "SITUATION_CHANGED"
+  | "INVALID_INPUT"
+  | "TEXT_TOO_LONG";
 
 /** Champ d'une saisie refusée. `submissionKey` : clé illisible, ou déjà utilisée pour une autre saisie. */
 export type AdminActionField =
-  "submissionKey" | "plan" | "months" | "amountCentimes" | "method" | "receivedOn" | "days" | "reason";
+  | "submissionKey"
+  | "plan"
+  | "months"
+  | "amountCentimes"
+  | "method"
+  | "receivedOn"
+  | "note"
+  | "days"
+  | "reason";
 
 /** Action de l'administration refusée : rien n'est écrit, ni ligne ni journal (ticket 059-f). */
 export class AdminActionRefusedError extends Error {
