@@ -2301,7 +2301,7 @@ Contre-épreuves de la revue + QA (28/12/2026), toutes annulées : dans la fiche
 
 Non couvert : écran de Render (plusieurs lignes, champs vides), à contrôler au 059-z.
 
-### 7.89 Second facteur et garde de l'administration (ticket 059-g) — besoin 10.5 ; ADR 010, partie 4
+### 7.91 Second facteur et garde de l'administration (ticket 059-g) — besoin 10.5 ; ADR 010, partie 4
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test rate-limit-counter` ; `pnpm --filter @rdv/domain test`. Vrai plugin de Better Auth, base jetable, heure simulée ; les codes de l'application sont calculés par le test d'après la RFC 6238.
 
 | Id | Cas | Attendu | Test |
@@ -2319,6 +2319,9 @@ Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter
 | 059G-11 | journaux après réussites, échecs et panne | ni code, ni clé, ni code de secours, ni adresse, ni cookie | idem |
 | 059G-12 | chaque adresse du plugin, en GET et en POST, connecté | 404 par la route du site et par Better Auth | idem |
 | 059G-13 | administrateur avec second facteur : e-mail, WhatsApp, Google ; aussi professionnel | connexion sans étape de plus, sans accès à l'administration ; son espace s'ouvre | idem |
+| 059G-14 | gardes entières sur la vraie base : réglage, session, adresse prouvée, 15 min et 2 h | introuvable, renvoi ou accès, comme décidé | `admin-guard.int.test.ts` |
+| 059G-15 | limite par adresse IP et limite du jour, puis fenêtre suivante | refus, puis code juste accepté | `second-factor-flow.int.test.ts` |
+| 059G-16 | premier code envoyé deux fois en même temps | un accès au plus ; second facteur utilisable ensuite | idem |
 
 Contre-épreuves (28/12/2026), toutes annulées : usage unique, limites, adresses désactivées, choix de la nouvelle session et refus d'une mise en place non confirmée, retirés un par un ; des tests échouent à chaque fois.
 

@@ -1,6 +1,6 @@
 # Ticket 059-g — Second facteur et garde de l'administration, sans écran
 
-- **Statut** : en revue
+- **Statut** : en cours (corrections de revue)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-b, 059-c (059-f pour écrire au journal : sinon, la fonction d'ajout est créée ici)
@@ -74,7 +74,7 @@ Second facteur par application d'authentification, avec codes de secours. *Propo
 - `apps/web/src/server/admin-guard.ts` : `requireAdmin("READ" | "WRITE")`, `requireAdminAccount()` (écran A1), `findAdminForWriting()` (écriture, sans perdre la saisie).
 
 ### Tester
-`pnpm --filter @rdv/web test src/admin admin-guard` et `pnpm --filter @rdv/db test rate-limit-counter`. Plan de test : `docs/tests.md`, partie 7.89.
+`pnpm --filter @rdv/web test src/admin admin-guard` et `pnpm --filter @rdv/db test rate-limit-counter`. Plan de test : `docs/tests.md`, partie 7.91.
 
 Résultats du 2026-12-28 : `pnpm check` vert (3 504 tests). E2e liés à la connexion : 754 réussis, 1 échec (`votre-compte.spec.ts`, WebKit ordinateur, paramètre d'adresse déjà retiré au moment du contrôle) ; rejoué seul, 10 fois sur 10 réussi, non rejoué sur `develop`. **CA9 reste ouvert** : la suite e2e complète n'a pas été lancée, elle revient à la CI.
 
@@ -91,3 +91,44 @@ Résultats du 2026-12-28 : `pnpm check` vert (3 504 tests). E2e liés à la conn
 - Pas de `loading.tsx` sous `/admin` : la réponse partirait avant la garde, avec un statut 200. Vérifier en e2e que la réponse est celle d'une adresse inconnue.
 - `private, no-store` et `noindex` restent à poser sur les pages, mais sans rendre la page « introuvable » différente pour les autres.
 - La clé, le lien et les codes de secours ne viennent que de la réponse de l'action : ni adresse de page, ni cookie, ni journal.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : rouge pour l'instant**, corrections de revue à faire par le développeur, puis nouvelle passe sur la différence. Les défauts de sécurité sont transmis au chef de projet et ne sont pas décrits ici (dépôt public). Aucun chemin d'accès pour une autre personne n'a été trouvé.
+
+### Tests lancés (branche à jour de `develop` au 059-a, b et c)
+- `src/admin` et `admin-guard` : 55 réussis. `src/auth` : 445. `rate-limit-counter` (`db`) : 6. `rate-limit` (`domain`) : 26. Types de `apps/web` et lint des fichiers du ticket : verts.
+- `pnpm check` et e2e de connexion : **pas lancés**, remis à la seconde passe puisque le code va changer.
+
+### Critères d'acceptation
+- CA1 : ✅ plugin branché, aucune dépendance ajoutée (lecture du diff).
+- CA2 : ✅ en intégration (e-mail, WhatsApp, Google, espace du professionnel), tests existants non modifiés ; ⚠️ e2e à la seconde passe.
+- CA3, CA4 : ✅ gardes entières sur la vraie base, limites à la milliseconde.
+- CA5 : ⚠️ règles vérifiées (permise puis non, clé rendue une fois, remplacement) ; corrections attendues.
+- CA6 : ⚠️ code juste, faux, déjà utilisé, deux envois simultanés, codes de secours, une seule session : vérifiés ; corrections attendues sur le premier code.
+- CA7 : ⚠️ trois limites et leur remise à zéro vérifiées ; corrections attendues.
+- CA8 : ✅ chaque adresse du plugin répond 404, par la route et par Better Auth.
+- CA9 : ⚠️ ouvert.
+
+### Revue de code
+- Important : corrections transmises au chef de projet.
+- Mineur : aucun autre défaut relevé.
+
+### Tests ajoutés par la QA
+- `admin-guard.int.test.ts` : les trois gardes avec la vraie session, le vrai réglage et la vraie base (les tests d'origine remplaçaient la lecture du compte).
+- `second-factor-flow.int.test.ts` : limite du jour, remise à zéro par adresse IP, premier code envoyé deux fois en même temps. Ce dernier est à resserrer à la seconde passe : l'accès annoncé doit exister.
+
+### Contre-épreuves (cinq défenses retirées une à une, puis remises ; `git diff` vide)
+| Défense retirée | Tests qui échouent |
+|---|---|
+| usage unique du code | 4 |
+| limites d'essais | 5 |
+| adresse prouvée | 2 |
+| mise en place permise | 1 |
+| 15 minutes pour écrire | 4 |
+
+### Test e2e signalé
+`votre-compte.spec.ts:539`, WebKit ordinateur : rejoué seul, 20 sur 20 ici et 20 sur 20 sur `develop`. Échec **non reproduit** : instabilité probable (l'adresse est contrôlée alors que la page en retire le paramètre), sans lien visible avec ce ticket, mais pas prouvée sur `develop`. Rien n'a été corrigé.
+
+### Non vérifié
+- `pnpm check`, e2e de connexion, CI ; remplacement du cookie dans un vrai navigateur (écran au 059-k) ; aucun essai sur appareil.
