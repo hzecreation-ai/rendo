@@ -108,3 +108,84 @@ Faite le 2026-12-28.
 - « 1 jour avant » essayé pour la première fois le jour de l'échéance n'a que deux essais : le lendemain, c'est l'e-mail de grâce.
 - Deux passages en même temps peuvent dépasser le plafond d'un e-mail. Render n'en lance jamais deux à la fois.
 - Un e-mail raté deux fois puis réessayé plus de 24 heures après le premier essai peut faire un doublon si le premier était parti sans réponse : limite acceptée au 059-d.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Les jours d'envoi sont ceux du besoin, et aucune panne d'e-mail essayée n'a retardé ni perdu un rappel WhatsApp.
+
+### Suite complète
+- `pnpm check` : vert, 3 757 tests (dépôt 182, domain 752, i18n 269, integrations 256, db 538, web 1 608, jobs 152), 2 ignorés.
+- Trois exécutions avaient échoué avant, dans `@rdv/db` seulement : un délai dépassé (`testing.int.test.ts`, rejoué seul : 3 fois sur 3 vert), puis deux fois « too many clients already ». Plusieurs suites tournaient en même temps sur la base partagée, limitée à 100 connexions. Vert une fois la base libre, sans changement de code.
+- `pnpm test:e2e` non lancé : aucun écran ne change.
+
+### Critères d'acceptation
+- CA1, CA2, CA3, CA4, CA6 : ✅ neuf comptes suivis chaque jour du 1er janvier au 5 mars 2027 (voir « Simulation »).
+- CA5 : ✅ paiement, suspension ou suppression entre la liste et l'envoi : l'e-mail est annulé.
+- CA7 : ✅ trois essais au plus ; un vrai rappel part à chaque passage pendant la panne ; passage en erreur visible.
+- CA8 : ✅ plafond de 50, e-mails du site compris. Voir la remarque sur le nombre de comptes à l'ouverture.
+- CA9 : ✅ réglage nommé, rien de noté.
+- CA10 : ✅
+- CA11 : ✅ panne d'une heure : un essai perdu par compte. Quota épuisé ou adresse non prouvée : rien de réservé.
+- CA12 : ✅ heure relue à chaque réservation.
+
+### Conditions de vérification
+Sans objet : aucun écran.
+
+### Simulation
+- **Jour par jour**, dates attendues écrites à la main d'après US-P4 : jamais payé (ancien et nouveau compte), payé pendant l'essai, payé deux minutes avant la relance, payé après la suspension, payé pour un an, prolongé, suspendu puis réactivé, suppression demandée. Tous les jours et toutes les heures concordent.
+- **Janvier entier**, un passage toutes les 5 minutes, chaque fois deux à la fois (sonde temporaire, 3 comptes) : 9 e-mails attendus, 9 envoyés, tous à 9 h, un seul essai chacun.
+
+### Revue de code
+Bloquant : (aucun)
+
+Important, sans effet au pilote :
+- **Plafond et comptes inscrits avant l'ouverture.** Ils ont tous la même échéance, donc leurs e-mails tombent le même jour. Au-delà de 50 comptes, une partie part un ou plusieurs jours plus tard ; au-delà de 100, certains ne reçoivent jamais « 1 jour avant ». Mesuré, si aucun ne paie :
+
+  | Comptes | 7 jours avant | 1 jour avant | Grâce |
+  |---|---|---|---|
+  | 100 | 100 | 100 | 100 |
+  | 150 | 150 | **100** | 150 |
+  | 300 | 300 | **100** | 300 |
+  | 1 000 | **300** | **100** | **350** |
+
+  C'est l'effet du CA8, pas un défaut du code. Avant l'ouverture, compter les comptes : au-delà de 50, passer Resend en payant et relever `MAX_SUBSCRIPTION_NOTICES_PER_DAY`. Ajouté au 059-z (CA4 quater).
+
+Mineur :
+- **Débit de Resend par seconde** : les e-mails partent à la suite, sans pause, et ce débit est partagé avec les codes de connexion. Un code refusé à cet instant est réessayé deux fois en deux secondes environ. Une courte pause entre deux e-mails l'éviterait ; à voir si l'essai du 059-z montre des refus.
+- **1 000 adresses non prouvées** : 5,4 s par passage, car chaque compte est relu avant d'être écarté. Cas théorique.
+
+### Réponses aux points cherchés
+- **Rappels** : toujours envoyés avant. La partie « e-mails » s'arrête au premier échec du service et ne commence plus d'envoi après deux minutes : environ 2 min 35 s au pire, sous les 5 minutes entre deux passages.
+- **Doublon** : réservation unique en base et clé d'idempotence. Reste la limite acceptée au 059-d (plus de 24 heures après un envoi sans réponse).
+- **Abonnement pas ouvert** : la base n'est même pas lue.
+- **Journal** : ni prix, ni consignes, ni adresse entière.
+- **Coût avec 1 000 comptes** (sans registre) : 4,4 s au plus pour un passage, envois compris, sur un poste chargé. Le BUG-054 réduira la part de calcul.
+- **Fusion avec le 059-f** : `toStoredSubscriptionFacts` est le même code pour la liste de l'administration, la lecture d'un compte et la tâche. Aucun reste de l'ancien nom, rien d'exporté en trop.
+
+### Petites corrections faites par la QA
+Aucune dans le code.
+
+### Tests ajoutés par la QA
+Dans `send-subscription-notices.int.test.ts` : « neuf comptes suivis chaque jour pendant deux mois » ; « un vrai rappel dû part à chaque passage ».
+
+### Contre-épreuves
+Huit mutations, toutes vues par au moins un test, puis annulées (`git diff` vide) :
+
+| Mutation | Tests en échec |
+|---|---|
+| relance 2 dès l'échéance − 2 jours | 7 |
+| « ouvert » envoyé aux comptes du jour même | 2 |
+| état non relu avant l'envoi | 8 |
+| quota épuisé non retenu | 1 |
+| échec des e-mails non rattrapé par le passage | 3 |
+| garde de production retirée | 1 |
+| panne du service qui n'arrête pas le passage | 1 |
+| second e-mail permis le même jour | 1 |
+
+### Non vérifié
+- Aucun vrai e-mail envoyé ; vrai passage chez l'hébergeur : 059-z.
+- Débit et quota réels de Resend.
+- Durée sur l'hébergeur, plus petit que le poste.
+
+## Recette PO
+2026-12-28, PO : **accepté**, sur dossier (code et tests lus, non relancés). Jours d'envoi conformes à US-P4. Confirmés : « Abonnement ouvert » pendant l'essai seulement ; prix des e-mails avec les centimes seulement s'il y en a, « DH » et « درهم ». Après l'annulation d'un paiement, l'e-mail de la situation retrouvée peut partir : accepté, avec un avertissement sur l'écran d'annulation (`admin.cancelEntry.emailMayFollow`, 059-m). Vrai passage à vérifier au 059-z.
