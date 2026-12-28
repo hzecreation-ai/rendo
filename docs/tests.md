@@ -2652,7 +2652,7 @@ Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un proj
 | 059N-09 | activer la visio : fermée ; encore ouverte (essai déjà suivi d'un paiement) ; un mois d'avance | texte et date justes, échéance inchangée, aucun e-mail | idem |
 | 059N-10 | annuler une activation | « la visio ferme » seulement si elle ferme vraiment | `secondary-actions.int.test.ts` |
 | 059N-11 | double appui ; deux envois simultanés ; déjà fait dans un autre onglet | un effet, une ligne au journal, un e-mail ; fiche à jour, sans erreur | idem |
-| 059N-12 | situation changée entre l'aperçu et l'envoi, minuit compris | rien d'enregistré ; nouvel effet et saisie gardée, ou retour à la fiche | idem, `admin-scope.int.test.ts` |
+| 059N-12 | situation changée entre l'aperçu et l'envoi, minuit compris ; prolongation et suspension au même instant | rien d'enregistré ; nouvel effet et saisie gardée, ou retour à la fiche | idem, `admin-scope.int.test.ts` |
 | 059N-13 | réponse perdue, puis renvoi | une seule prolongation | idem |
 | 059N-14 | motif vide, ou de plus de 500 caractères ; panne | erreur à côté du champ, saisie gardée ; motif absent du journal du serveur | `secondary-actions.int.test.ts` |
 | 059N-15 | code de plus de 15 minutes | redemandé sur place, motif gardé, rien d'enregistré avant un nouvel appui | `administration-suspension.spec.ts` |

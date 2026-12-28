@@ -1,6 +1,6 @@
 # Ticket 059-n — Administration : prolonger, suspendre, réactiver, activer la visio
 
-- **Statut** : en revue : code et tests faits ; revue + QA, recette PO et captures (CA8) à faire
+- **Statut** : revue + QA verte ; texte de « Réactiver » demandé par le PO, captures (CA8) et CI à passer
 - **Taille** : M (S avant la décision 59)
 - **Ticket parent** : 059
 - **Dépendances** : 059-m ; maquettes validées
@@ -75,3 +75,21 @@ Aucune.
 
 ### Tests
 `docs/tests.md`, partie 7.107. Le départ d'un rappel déjà prévu pendant une suspension à la main est vérifié dans `apps/jobs/src/send-due-reminders.int.test.ts` ; de bout en bout, le rappel reste prévu après la suspension.
+
+## Revue + QA (28/12/2026)
+**Verdict : vert.** Aucun défaut bloquant ni majeur. CA1 à CA7 et CA9 vérifiés ; CA8 : suite verte, captures à valider par le porteur. Le changement de texte demandé par le PO sur « Réactiver » reste à faire ; il est suivi par le PO et n'est pas compté ici.
+
+**Défaut mineur, connu**
+1. Même limite que le défaut mineur 1 du 059-m, acceptée alors pour le paiement : si le site ou la base tombe entre la suspension et la réservation de l'e-mail, le compte est suspendu, l'e-mail ne part pas et la fiche ne le montre pas. Renvoyer le formulaire ne le fait pas partir (« déjà suspendu »).
+
+**Changement de `suspend` et `reactivate` : juste.** L'effet montré est maintenant comparé sous le verrou. C'est nécessaire pour réactiver : à minuit, « rouvriront aussitôt » devient faux. Pour suspendre, c'est plus strict que l'écran ne l'exige, mais sûr : rien n'est enregistré et la fiche montre ce qui a changé. Le test « paiement et suspension simultanés » attendait que la suspension passe toujours ; préparées sur la même fiche, une seule des deux passe désormais. Le nouvel attendu est le bon. Motif à retaper dans ce cas : accepté par le PO.
+
+**Vérifié en plus** (tests ajoutés) : aperçu avant minuit et envoi après, pour suspendre et pour activer la visio (le texte passe de « déjà ouverte » à « s'ouvre ») ; période « Avec visio » suivie d'un mois « Sans visio » déjà payé ; prolongation et suspension au même instant. Relu : le motif n'est lu que par l'administration ; les faits d'abonnement lus ailleurs ne le contiennent pas.
+
+**Motif oublié à la suspension** : « Indiquez un motif. » sous le champ, champ encadré et focus dessus, au téléphone et à l'ordinateur. Capture ajoutée (`08-suspendre-motif-oublie`). Les autres captures sont conformes à la maquette et aux deux écarts déclarés.
+
+**Contre-épreuves** : 11, toutes rouges, toutes remises. Effet non comparé pour suspendre et réactiver, verrou, prolongation pendant une suspension, « Suspendre » et « Réactiver » ensemble, visio activable, double envoi, visio ouverte lue dans `plan`, réouverture, e-mail d'un compte déjà réactivé, motif dans l'e-mail. Contrôle du code récent retiré de « Réactiver », joué dans le navigateur (Chromium, téléphone et ordinateur) : 2 tests en échec, 23 réussis, 1 sauté. Les tests sans navigateur ne voient pas ce retrait, comme au 059-m.
+
+**Résultats** : `pnpm check` vert (4 164 tests, avant l'ajout de 4 tests, verts à part) ; e2e : `suspension` et `actions-directes` 53 réussis, 3 sautés ; `paiements` et `fiche` 107 réussis, 5 sautés ; `administration` et `code` 65 réussis. Aucun échec, aucun délai dépassé.
+
+**Non vérifié** : appareil réel, lecteur d'écran, vrai envoi d'e-mail, écrans sans JavaScript ; « Votre abonnement » d'un compte suspendu (059-j, pas encore fait) ; suite e2e complète, laissée à la CI.
