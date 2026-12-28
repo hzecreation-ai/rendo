@@ -2558,6 +2558,24 @@ Commande : `pnpm test:e2e votre-compte votre-profil`. Scripts retenus par `holdS
 
 Vérifié à la main (28/12/2026) : aucun avertissement de React sur le serveur de développement. Non couvert : essai sur appareil ; frappe avant les scripts après un retour en arrière.
 
+### 7.105 Retour du navigateur après un enregistrement (BUG-057)
+Commande : `pnpm test:e2e retour-apres-enregistrement`. Quatre navigateurs. Au retour, l'écran montre ce qui est enregistré ; un nouvel envoi, avec un autre champ changé, garde la première valeur en base.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B057-01 | P11 : nom changé, retour, puis métier | nouveau nom au retour, gardé en base | `retour-apres-enregistrement.spec.ts` |
+| B057-02 | « Vos créneaux » depuis les Réglages : début changé, retour, puis durée | nouvelle heure au retour, gardée en base | idem |
+| B057-03 | « Vos créneaux » de la mise en route | idem | idem |
+| B057-04 | P2 rouvert depuis P3, numéro déclaré ou prouvé : nom changé, retour, puis métier | nouveau nom au retour, gardé en base | idem |
+| B057-05 | « Connexion par WhatsApp » : numéro changé, retour | nouveau numéro affiché | idem |
+| B057-06 | langue changée, retour | nouvelle langue | idem |
+| B057-07 | P11 : retour, puis second enregistrement coupé, puis repris | échec affiché, saisie gardée, base inchangée ; puis enregistré | idem |
+| B057-08 | mise en route P2, P3, agenda, retour, puis durée | P3 avec les créneaux enregistrés, gardés en base | idem |
+| B057-09 | P2 rouvert depuis P3, codes suspendus : nom changé, retour | nouveau nom | idem |
+| B057-10 | client : numéro ajouté, retour, envoi d'un autre numéro | renvoi à « Mes rendez-vous », numéro inchangé | idem |
+
+Non couvert : essai sur appareil ; deux onglets ou deux appareils ouverts en même temps ; P2 en première saisie (BUG-058).
+
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
 
@@ -2635,6 +2653,31 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 | 059M-24 | aperçu, paiement et annulation envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit | `administration-actions-directes.spec.ts` |
 
 Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
+
+### 7.101 « Votre abonnement », bandeau de l'agenda et « Votre lien » (ticket 059-j) — besoins US-P2, US-P3, US-P5 ; maquette `p12-votre-abonnement.md`
+Commandes : `pnpm --filter @rdv/domain test subscription`, `pnpm --filter @rdv/db test subscription-notices`, `pnpm --filter @rdv/web test pro-subscription subscription-view subscription-cards`, `pnpm test:e2e votre-abonnement`. Abonnement ouvert sur le cinquième serveur, fermé sur le premier. La visio (059J-10) demande le serveur LiveKit local.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059J-01 | cinq états, avec ou sans paiement annulé, avant ou après l'ouverture | phrases et ordre de l'avis du PO ; suspendu à la main : ni date, ni « Comment payer » | `subscription-view.test.ts`, `votre-abonnement.spec.ts` |
+| 059J-02 | formule : essai, payé pendant l'essai, sans visio, retour de la visio payé, grâce | prochain changement seulement ; « Pour ajouter la visio » seulement sans visio et sans retour payé | idem |
+| 059J-03 | échéance − 8, − 7, échéance, lendemain, fin de la grâce, lendemain, à la minute près | consignes annoncées avant − 7 ; bandeau de − 7 à l'échéance, puis grâce, puis arrêt | `subscription-display.test.ts`, `subscription-view.test.ts` |
+| 059J-04 | e-mail des consignes parti, raté, en cours, pour une autre échéance, d'une autre sorte, d'un autre compte | « Les consignes sont dans l'e-mail… » dans le premier cas seulement | `subscription-notices.int.test.ts`, `pro-subscription.int.test.ts` |
+| 059J-05 | bandeau en Jour, Semaine et Mois | même texte, lien de 48 px, ni alerte ni fermeture, rien de caché | `votre-abonnement.spec.ts` |
+| 059J-06 | HTML et données de navigation de P12, de l'agenda, des Réglages et de « Votre lien », scripts de P12 | ni prix, ni consignes, ni motif | idem |
+| 059J-07 | un compte suspendu, un autre en essai, un visiteur | chacun ne voit que le sien ; le visiteur va à la connexion | idem |
+| 059J-08 | « Votre lien » : ouvert, impayé, sans visio avec puis sans plage sur place, suspendu à la main | message seulement quand aucun client ne peut réserver | idem, `subscription-display.test.ts` |
+| 059J-09 | abonnement pas ouvert, puis suspendu à la main, puis réactivé | rien et 404 ; page, ligne et bandeau sans date ; de nouveau rien | `votre-abonnement.spec.ts` |
+| 059J-10 | compte suspendu : agenda, visio, annulation, clients, « Votre compte », suppression du compte | tout fonctionne | idem |
+| 059J-11 | abonnement illisible, puis rétabli ; hors ligne | erreur et « Réessayer » sur P12 ; agenda, « Votre lien » et Réglages s'affichent | idem, `pro-subscription.int.test.ts` |
+| 059J-12 | trois thèmes, fr et ar, 320 px, 200 %, adresse e-mail très longue, clavier, axe | rien de coupé ni superposé, point du bon côté | `votre-abonnement.spec.ts` |
+| 059J-13 | adresse de contact absente, ou très longue | seules les phrases qui la citent disparaissent ; adresse entière, en texte, de gauche à droite | `subscription-cards.test.tsx` |
+| 059J-14 | avec visio ; sans visio puis avec ; grâce après un mois payé, avec et sans visio ; consignes parties en grâce et suspendu | phrases et dates exactes ; captures avec `CAPTURES_DIR` | `votre-abonnement.spec.ts` |
+| 059J-15 | « Votre lien » sans plage : impayé, suspendu à la main, essai, grâce, sans visio, avec visio | un seul avertissement : arrêt d'abord, sinon « Vous n'avez pas encore indiqué vos créneaux » et son lien | idem |
+| 059J-16 | agenda vide en Jour, Semaine et Mois : essai, échéance proche, grâce, les deux suspensions, visio seule sans visio dans la formule, sans plage | invitation et bouton plein, sauf si aucun client ne peut réserver : phrase seule, bouton secondaire ; carte sans créneaux inchangée | idem |
+| 059J-17 | agenda vide sur téléphone, avec un bandeau | un seul espace sous le bandeau | idem |
+
+Non couvert : bandeau d'un agenda resté ouvert au passage de minuit (il change au prochain chargement) ; lecteur d'écran et appareil réel.
 
 ### 7.107 Administration : prolonger, suspendre, réactiver, activer la visio (ticket 059-n) — besoins US-A6 à US-A8, US-P4
 Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un projet, différent de celui du 059-m.

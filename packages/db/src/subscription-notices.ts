@@ -9,10 +9,13 @@
 // Ne lit ni `Client` ni `Appointment`. L'appelant a déjà vérifié de quel professionnel il s'agit.
 import { randomUUID } from "node:crypto";
 import {
+  type CalendarDay,
   DATED_SUBSCRIPTION_NOTICE_KINDS,
   INTERRUPTED_NOTICE_RETRY_WITHIN_MIN,
   MAX_SUBSCRIPTION_NOTICE_ATTEMPTS,
+  PAYMENT_INSTRUCTIONS_NOTICE_KINDS,
   type PastSubscriptionNotice,
+  toSubscriptionEventKey,
 } from "@rdv/domain";
 import type { DbClient } from "./client";
 import type { Locale, SubscriptionNoticeKind } from "./generated/prisma/client";
@@ -133,6 +136,27 @@ export async function markSubscriptionNotice(
     where: { id: noticeId, status: "PLANNED", attempts: attempt },
     data: { status },
   });
+}
+
+/**
+ * Un e-mail avec les consignes de paiement est-il **parti** pour cette échéance (ticket 059-j, CA3) ? Un envoi en
+ * cours, interrompu ou raté ne compte pas : « Votre abonnement » ne l'annonce pas.
+ */
+export async function hasSentPaymentInstructions(
+  db: Pick<DbClient, "subscriptionNotice">,
+  professionalId: string,
+  dueOn: CalendarDay,
+): Promise<boolean> {
+  const notice = await db.subscriptionNotice.findFirst({
+    where: {
+      professionalId,
+      kind: { in: [...PAYMENT_INSTRUCTIONS_NOTICE_KINDS] },
+      eventKey: toSubscriptionEventKey(dueOn),
+      status: "SENT",
+    },
+    select: { id: true },
+  });
+  return notice !== null;
 }
 
 // --- Lectures réservées à la tâche planifiée (ticket 059-h) : tous les professionnels, sans filtre. ---

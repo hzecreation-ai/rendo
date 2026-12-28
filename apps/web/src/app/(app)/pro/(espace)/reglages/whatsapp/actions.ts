@@ -3,6 +3,7 @@
 import { clearDeclaredPhone, getDb } from "@rdv/db";
 import { type AuthCodeDelivery, CLIENT_PHONE_INPUT_MAX_LENGTH, readWaAuthDailyCap } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -13,7 +14,7 @@ import {
   parseWhatsAppCodeIntent,
   sanitizeWhatsAppCodeState,
 } from "../../../../../../auth-code/whatsapp-code-flow";
-import { PRO_SETTINGS_AFTER_WHATSAPP_PATH } from "../../../../../../auth/paths";
+import { PRO_SETTINGS_AFTER_WHATSAPP_PATH, PRO_WHATSAPP_LOGIN_PATH } from "../../../../../../auth/paths";
 import { getAuth, getSessionUser } from "../../../../../../auth/server";
 import { checkWhatsAppCodeDelivery } from "../../../../../../auth-code/whatsapp-code-delivery-check";
 import { runWhatsAppLoginStep } from "../../../../../../pro-settings/whatsapp-login-flow";
@@ -77,6 +78,8 @@ export async function changeProPhoneAction(
   if (outcome.kind === "done") {
     // Raccord avec 040-a : le numéro prouvé remplace le numéro seulement déclaré du professionnel (comme sur P2).
     await clearDeclaredPhone(getDb(), user.id);
+    // BUG-057 : au retour du navigateur, l'écran est redemandé au serveur, avec le nouveau numéro.
+    revalidatePath(PRO_WHATSAPP_LOGIN_PATH);
     redirect(PRO_SETTINGS_AFTER_WHATSAPP_PATH);
   }
   return outcome.state;

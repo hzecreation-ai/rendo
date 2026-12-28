@@ -65,6 +65,7 @@ describe("exports de @rdv/db", () => {
       "getProfessionalSubscription",
       "grantAdminAccess",
       "hasPushSubscription",
+      "hasSentPaymentInstructions",
       "hashAccessToken",
       "hashWhatsAppMessageId",
       "incrementRateLimitCounter",

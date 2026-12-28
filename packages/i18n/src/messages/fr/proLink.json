@@ -13,5 +13,6 @@
   "tip": "Vous pouvez aussi le mettre dans votre bio Instagram ou votre statut WhatsApp.",
   "noSlots": "Vous n'avez pas encore indiqué vos créneaux\u00A0: vos clients ne peuvent pas réserver pour l'instant.",
   "addSlots": "Indiquer vos créneaux",
+  "bookingsClosed": "Vos clients ne peuvent pas réserver avec ce lien pour le moment.",
   "loadFailed": "Votre lien n'a pas pu s'afficher. Réessayez dans un instant."
 }

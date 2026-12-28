@@ -32,6 +32,7 @@ import arProSettings from "./ar/proSettings.json";
 import arProSetup from "./ar/proSetup.json";
 import arProSlots from "./ar/proSlots.json";
 import arProSpace from "./ar/proSpace.json";
+import arProSubscription from "./ar/proSubscription.json";
 import arProTheme from "./ar/proTheme.json";
 import arPush from "./ar/push.json";
 import arSampleElements from "./ar/sampleElements.json";
@@ -71,6 +72,7 @@ import frProSettings from "./fr/proSettings.json";
 import frProSetup from "./fr/proSetup.json";
 import frProSlots from "./fr/proSlots.json";
 import frProSpace from "./fr/proSpace.json";
+import frProSubscription from "./fr/proSubscription.json";
 import frProTheme from "./fr/proTheme.json";
 import frPush from "./fr/push.json";
 import frSampleElements from "./fr/sampleElements.json";
@@ -120,6 +122,7 @@ const fr = {
   proSetup: frProSetup,
   proSlots: frProSlots,
   proSpace: frProSpace,
+  proSubscription: frProSubscription,
   proTheme: frProTheme,
   push: frPush,
   sampleElements: frSampleElements,
@@ -164,6 +167,7 @@ const ar: Messages = {
   proSetup: arProSetup,
   proSlots: arProSlots,
   proSpace: arProSpace,
+  proSubscription: arProSubscription,
   proTheme: arProTheme,
   push: arPush,
   sampleElements: arSampleElements,
