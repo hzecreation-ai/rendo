@@ -1,6 +1,6 @@
 # BUG-054 — Le calcul d'un jour du calendrier est lent : la liste de l'administration bloque le serveur quand les comptes sont nombreux
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : corrigé, PR #159
 - **Gravité** : mineure (aucun effet à l'échelle du pilote ; à corriger avant plusieurs centaines d'abonnés)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-f
 - **Tickets liés** : 059-f, 059-k, 059-h, 003
