@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_SUBSCRIPTION_AMOUNT_CENTIMES,
   SUBSCRIPTION_SETTING_NAMES,
   type SubscriptionSettingName,
   readSubscriptionSettings,
@@ -8,33 +9,61 @@ import {
 // Ticket 059-c. Montants quelconques et consignes sans coordonnées : aucune valeur réelle dans le dépôt.
 const complete: Record<SubscriptionSettingName, string> = {
   SUBSCRIPTION_STARTS_ON: "2027-02-04",
-  SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: "123",
-  SUBSCRIPTION_YEARLY_PRICE_CENTIMES: "456",
+  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "123",
+  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "456",
+  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "789",
+  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "1011",
   SUBSCRIPTION_INSTRUCTIONS_FR: "[consignes de paiement]",
   SUBSCRIPTION_INSTRUCTIONS_AR: "[consignes de paiement en arabe]",
 };
+const completePrices = {
+  WITHOUT_VIDEO: { 1: 123, 12: 456 },
+  WITH_VIDEO: { 1: 789, 12: 1011 },
+};
 const openingDay = Date.UTC(2027, 1, 4);
+
+const unreadablePrices = [
+  "0",
+  "000",
+  "-5",
+  "+5",
+  "1,5",
+  "1.5",
+  "1 000",
+  "1\u00a0000",
+  "1e3",
+  "0x10",
+  "١٢٣",
+  "12 DH",
+  "10000001",
+  "2147483648",
+  "9".repeat(20),
+];
 
 describe("readSubscriptionSettings", () => {
   it("réglages complets, jour de l'ouverture : ouvert, avec date, prix et consignes", () => {
     expect(readSubscriptionSettings(complete, openingDay)).toEqual({
       isOpen: true,
       startsOn: openingDay,
-      monthlyPriceCentimes: 123,
-      yearlyPriceCentimes: 456,
+      pricesCentimes: completePrices,
       instructions: { fr: "[consignes de paiement]", ar: "[consignes de paiement en arabe]" },
     });
   });
 
   it("veille de l'ouverture : pas ouvert et rien ne manque ; lendemain : ouvert", () => {
-    expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 3))).toEqual({ isOpen: false, problems: [] });
+    expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 3))).toEqual({
+      isOpen: false,
+      problems: [],
+      pricesCentimes: completePrices,
+    });
     expect(readSubscriptionSettings(complete, Date.UTC(2027, 1, 5)).isOpen).toBe(true);
   });
 
-  it("aucun réglage : pas ouvert, les cinq sont nommés", () => {
+  it("aucun réglage : pas ouvert, les sept sont nommés, aucun prix", () => {
     expect(readSubscriptionSettings({}, openingDay)).toEqual({
       isOpen: false,
       problems: SUBSCRIPTION_SETTING_NAMES.map((setting) => ({ setting, problem: "MISSING" })),
+      pricesCentimes: { WITHOUT_VIDEO: { 1: null, 12: null }, WITH_VIDEO: { 1: null, 12: null } },
     });
   });
 
@@ -42,7 +71,7 @@ describe("readSubscriptionSettings", () => {
     "%s absent, vide ou fait d'espaces : nommé comme manquant",
     (setting) => {
       for (const value of [undefined, "", " \n "]) {
-        expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay)).toEqual({
+        expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay)).toMatchObject({
           isOpen: false,
           problems: [{ setting, problem: "MISSING" }],
         });
@@ -71,45 +100,15 @@ describe("readSubscriptionSettings", () => {
         "demain",
       ],
     ],
-    [
-      "SUBSCRIPTION_MONTHLY_PRICE_CENTIMES",
-      [
-        "0",
-        "000",
-        "-5",
-        "+5",
-        "1,5",
-        "1.5",
-        "1 000",
-        "1\u00a0000",
-        "1e3",
-        "0x10",
-        "١٢٣",
-        "12 DH",
-        "9".repeat(20),
-      ],
-    ],
-    [
-      "SUBSCRIPTION_YEARLY_PRICE_CENTIMES",
-      [
-        "0",
-        "000",
-        "-5",
-        "+5",
-        "1,5",
-        "1.5",
-        "1 000",
-        "1\u00a0000",
-        "1e3",
-        "0x10",
-        "١٢٣",
-        "12 DH",
-        "9".repeat(20),
-      ],
-    ],
+    ...[
+      "SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES",
+      "SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES",
+      "SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES",
+      "SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES",
+    ].map((setting): [string, string[]] => [setting, unreadablePrices]),
   ])("%s mal écrit : nommé comme illisible", (setting, values) => {
     for (const value of values) {
-      expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay), value).toEqual({
+      expect(readSubscriptionSettings({ ...complete, [setting]: value }, openingDay), value).toMatchObject({
         isOpen: false,
         problems: [{ setting, problem: "UNREADABLE" }],
       });
@@ -128,7 +127,7 @@ describe("readSubscriptionSettings", () => {
       {
         ...complete,
         SUBSCRIPTION_STARTS_ON: "VALEUR-date",
-        SUBSCRIPTION_YEARLY_PRICE_CENTIMES: "VALEUR-prix",
+        SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "VALEUR-prix",
         SUBSCRIPTION_INSTRUCTIONS_FR: "VALEUR-consignes",
         SUBSCRIPTION_INSTRUCTIONS_AR: "",
       },
@@ -138,9 +137,10 @@ describe("readSubscriptionSettings", () => {
       isOpen: false,
       problems: [
         { setting: "SUBSCRIPTION_STARTS_ON", problem: "UNREADABLE" },
-        { setting: "SUBSCRIPTION_YEARLY_PRICE_CENTIMES", problem: "UNREADABLE" },
+        { setting: "SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES", problem: "UNREADABLE" },
         { setting: "SUBSCRIPTION_INSTRUCTIONS_AR", problem: "MISSING" },
       ],
+      pricesCentimes: { WITHOUT_VIDEO: { 1: 123, 12: null }, WITH_VIDEO: { 1: 789, 12: 1011 } },
     });
     expect(JSON.stringify(settings)).not.toContain("VALEUR-");
   });
@@ -150,7 +150,7 @@ describe("readSubscriptionSettings", () => {
       {
         ...complete,
         SUBSCRIPTION_STARTS_ON: " 2027-02-04\n",
-        SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: " 123 ",
+        SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: " 123 ",
         SUBSCRIPTION_INSTRUCTIONS_FR: "\r\nPremière ligne\r\n\r\nDeuxième ligne\n",
       },
       openingDay,
@@ -158,8 +158,30 @@ describe("readSubscriptionSettings", () => {
     expect(settings).toMatchObject({
       isOpen: true,
       startsOn: openingDay,
-      monthlyPriceCentimes: 123,
+      pricesCentimes: { WITHOUT_VIDEO: { 1: 123 } },
       instructions: { fr: "Première ligne\n\nDeuxième ligne" },
+    });
+  });
+
+  it("prix le plus élevé : admis à la borne, illisible juste après", () => {
+    const atLimit = {
+      ...complete,
+      SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: String(MAX_SUBSCRIPTION_AMOUNT_CENTIMES),
+    };
+    expect(MAX_SUBSCRIPTION_AMOUNT_CENTIMES).toBe(10_000_000);
+    expect(readSubscriptionSettings(atLimit, openingDay)).toMatchObject({
+      isOpen: true,
+      pricesCentimes: { WITH_VIDEO: { 12: 10_000_000 } },
+    });
+    expect(
+      readSubscriptionSettings(
+        { ...complete, SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "10000001" },
+        openingDay,
+      ),
+    ).toMatchObject({
+      isOpen: false,
+      problems: [{ setting: "SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES", problem: "UNREADABLE" }],
+      pricesCentimes: { WITH_VIDEO: { 12: null } },
     });
   });
 });

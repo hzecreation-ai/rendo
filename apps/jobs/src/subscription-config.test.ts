@@ -4,8 +4,10 @@ import { assertJobEnvironment } from "./job-environment";
 // Ticket 059-c. Valeurs repérables, jamais réelles.
 const complete = {
   SUBSCRIPTION_STARTS_ON: "2027-02-04",
-  SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: "123",
-  SUBSCRIPTION_YEARLY_PRICE_CENTIMES: "456",
+  SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES: "123",
+  SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES: "456",
+  SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "789",
+  SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES: "1011",
   SUBSCRIPTION_INSTRUCTIONS_FR: "VALEUR-fr",
   SUBSCRIPTION_INSTRUCTIONS_AR: "VALEUR-ar",
 };
@@ -28,7 +30,7 @@ describe("readSubscriptionConfig (tâche planifiée)", () => {
   });
 
   it("ouvre à minuit, heure du Maroc", () => {
-    expect(readSubscriptionConfig(complete, new Date("2027-02-03T23:59:59Z"), warn)).toEqual({
+    expect(readSubscriptionConfig(complete, new Date("2027-02-03T23:59:59Z"), warn)).toMatchObject({
       isOpen: false,
       problems: [],
     });
@@ -46,14 +48,14 @@ describe("readSubscriptionConfig (tâche planifiée)", () => {
     const environment = {
       ...complete,
       SUBSCRIPTION_STARTS_ON: "VALEUR-date",
-      SUBSCRIPTION_MONTHLY_PRICE_CENTIMES: "VALEUR-prix",
+      SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES: "VALEUR-prix",
       SUBSCRIPTION_INSTRUCTIONS_AR: "",
     };
     expect(readSubscriptionConfig(environment, now, warn).isOpen).toBe(false);
     readSubscriptionConfig(environment, now, warn);
     expect(warn.mock.calls.flat()).toEqual([
       "Réglage SUBSCRIPTION_STARTS_ON illisible : l'abonnement reste fermé.",
-      "Réglage SUBSCRIPTION_MONTHLY_PRICE_CENTIMES illisible : l'abonnement reste fermé.",
+      "Réglage SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES illisible : l'abonnement reste fermé.",
     ]);
   });
 

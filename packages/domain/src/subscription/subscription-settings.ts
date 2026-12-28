@@ -12,11 +12,25 @@ import type { CalendarDay } from "../slots/zoned-time";
  */
 export const SUBSCRIPTION_SETTING_NAMES = [
   "SUBSCRIPTION_STARTS_ON",
-  "SUBSCRIPTION_MONTHLY_PRICE_CENTIMES",
-  "SUBSCRIPTION_YEARLY_PRICE_CENTIMES",
+  "SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES",
+  "SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES",
+  "SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES",
+  "SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES",
   "SUBSCRIPTION_INSTRUCTIONS_FR",
   "SUBSCRIPTION_INSTRUCTIONS_AR",
 ] as const;
+
+/** Formules de l'abonnement (décision 59) : sans visio, avec visio. */
+export const SUBSCRIPTION_PLANS = ["WITHOUT_VIDEO", "WITH_VIDEO"] as const;
+export type SubscriptionPlan = (typeof SUBSCRIPTION_PLANS)[number];
+
+/** Montant le plus élevé d'un prix ou d'un paiement : 100 000 DH (ADR 010, partie 7). Au-delà : illisible, refusé. */
+export const MAX_SUBSCRIPTION_AMOUNT_CENTIMES = 10_000_000;
+
+/** Prix en centimes, par formule puis par durée en mois. */
+export type SubscriptionPrices<Price = number> = Readonly<
+  Record<SubscriptionPlan, Readonly<Record<1 | 12, Price>>>
+>;
 
 export type SubscriptionSettingName = (typeof SUBSCRIPTION_SETTING_NAMES)[number];
 
@@ -30,8 +44,7 @@ export interface OpenSubscriptionSettings {
   isOpen: true;
   /** Jour de l'ouverture, au calendrier marocain. */
   startsOn: CalendarDay;
-  monthlyPriceCentimes: number;
-  yearlyPriceCentimes: number;
+  pricesCentimes: SubscriptionPrices;
   /** Consignes de paiement par langue ; elles peuvent tenir sur plusieurs lignes, séparées par `\n`. */
   instructions: Readonly<Record<Locale, string>>;
 }
@@ -40,15 +53,17 @@ export interface ClosedSubscriptionSettings {
   isOpen: false;
   /** Tout ce qui manque, dans l'ordre de `SUBSCRIPTION_SETTING_NAMES`. Vide : la date n'est pas encore atteinte. */
   problems: readonly SubscriptionSettingProblem[];
+  /** Prix lisibles, `null` pour les autres : seule l'administration les affiche avant l'ouverture (ticket 059-k). */
+  pricesCentimes: SubscriptionPrices<number | null>;
 }
 
 export type SubscriptionSettings = OpenSubscriptionSettings | ClosedSubscriptionSettings;
 
-/** Prix en centimes : chiffres seulement (ni espace, ni virgule, ni signe), supérieur à 0. */
+/** Prix en centimes : chiffres seulement (ni espace, ni virgule, ni signe), de 1 à `MAX_SUBSCRIPTION_AMOUNT_CENTIMES`. */
 function parsePriceCentimes(value: string): number | null {
   if (!/^[0-9]+$/.test(value)) return null;
   const price = Number(value);
-  return Number.isSafeInteger(price) && price > 0 ? price : null;
+  return price > 0 && price <= MAX_SUBSCRIPTION_AMOUNT_CENTIMES ? price : null;
 }
 
 /** Texte saisi chez l'hébergeur : les fins de ligne de Windows deviennent `\n`. */
@@ -57,7 +72,7 @@ function parseInstructions(value: string): string {
 }
 
 /**
- * Lit les cinq réglages. Ouvert si tous sont présents et lisibles et si la date d'ouverture est atteinte
+ * Lit les sept réglages. Ouvert si tous sont présents et lisibles et si la date d'ouverture est atteinte
  * (`today` compris). Les espaces autour d'une valeur sont ignorés.
  *
  * @param today jour courant au Maroc, fourni par l'appelant.
@@ -75,20 +90,39 @@ export function readSubscriptionSettings(
   }
 
   const startsOn = read("SUBSCRIPTION_STARTS_ON", parseAgendaDate);
-  const monthlyPriceCentimes = read("SUBSCRIPTION_MONTHLY_PRICE_CENTIMES", parsePriceCentimes);
-  const yearlyPriceCentimes = read("SUBSCRIPTION_YEARLY_PRICE_CENTIMES", parsePriceCentimes);
+  const monthlyWithoutVideo = read("SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES", parsePriceCentimes);
+  const yearlyWithoutVideo = read("SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES", parsePriceCentimes);
+  const monthlyWithVideo = read("SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES", parsePriceCentimes);
+  const yearlyWithVideo = read("SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES", parsePriceCentimes);
   const fr = read("SUBSCRIPTION_INSTRUCTIONS_FR", parseInstructions);
   const ar = read("SUBSCRIPTION_INSTRUCTIONS_AR", parseInstructions);
 
   if (
     startsOn === null ||
-    monthlyPriceCentimes === null ||
-    yearlyPriceCentimes === null ||
+    monthlyWithoutVideo === null ||
+    yearlyWithoutVideo === null ||
+    monthlyWithVideo === null ||
+    yearlyWithVideo === null ||
     fr === null ||
     ar === null ||
     startsOn > today
   ) {
-    return { isOpen: false, problems };
+    return {
+      isOpen: false,
+      problems,
+      pricesCentimes: {
+        WITHOUT_VIDEO: { 1: monthlyWithoutVideo, 12: yearlyWithoutVideo },
+        WITH_VIDEO: { 1: monthlyWithVideo, 12: yearlyWithVideo },
+      },
+    };
   }
-  return { isOpen: true, startsOn, monthlyPriceCentimes, yearlyPriceCentimes, instructions: { fr, ar } };
+  return {
+    isOpen: true,
+    startsOn,
+    pricesCentimes: {
+      WITHOUT_VIDEO: { 1: monthlyWithoutVideo, 12: yearlyWithoutVideo },
+      WITH_VIDEO: { 1: monthlyWithVideo, 12: yearlyWithVideo },
+    },
+    instructions: { fr, ar },
+  };
 }

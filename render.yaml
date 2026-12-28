@@ -92,13 +92,17 @@ services:
       # servies par /.well-known/assetlinks.json. Publiques mais propres à la clé du porteur : saisies par lui.
       - key: ANDROID_CERT_SHA256
         sync: false
-      # Abonnement (ticket 059-c) : date d'ouverture, prix et consignes de paiement, saisis par le porteur, jamais
+      # Abonnement (ticket 059-c) : date d'ouverture, quatre prix et consignes de paiement, saisis par le porteur, jamais
       # écrits ici, avec les mêmes valeurs sur la tâche. Un seul absent ou illisible = abonnement fermé, sans erreur.
       - key: SUBSCRIPTION_STARTS_ON
         sync: false
-      - key: SUBSCRIPTION_MONTHLY_PRICE_CENTIMES
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES
         sync: false
-      - key: SUBSCRIPTION_YEARLY_PRICE_CENTIMES
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES
+        sync: false
+      - key: SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES
         sync: false
       - key: SUBSCRIPTION_INSTRUCTIONS_FR
         sync: false
@@ -164,9 +168,13 @@ services:
   #       sync: false
   #     - key: SUBSCRIPTION_STARTS_ON
   #       sync: false
-  #     - key: SUBSCRIPTION_MONTHLY_PRICE_CENTIMES
+  #     - key: SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES
   #       sync: false
-  #     - key: SUBSCRIPTION_YEARLY_PRICE_CENTIMES
+  #     - key: SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES
+  #       sync: false
+  #     - key: SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES
+  #       sync: false
+  #     - key: SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES
   #       sync: false
   #     - key: SUBSCRIPTION_INSTRUCTIONS_FR
   #       sync: false
