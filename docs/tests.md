@@ -2542,7 +2542,21 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 
 Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o) ; par la QA, le même jour : comparaison avec `develop`, étape du code WhatsApp sans mention, onze cas du temps payé sur P11, barre de côté au défilement. Non couvert : essai sur appareil, lecteur d'écran.
 
-**BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
+**BUG-056** (antérieur au ticket) : partie 7.103.
+
+### 7.103 Nom et métier tapés avant le chargement des scripts (BUG-056) — complète T9-13
+Commande : `pnpm test:e2e votre-compte votre-profil`. Scripts retenus par `holdScripts` ; quatre navigateurs.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B056-01 | P11 prérempli, nom et métier changés avant les scripts | textes gardés, puis enregistrés | `votre-compte.spec.ts` |
+| B056-02 | curseur au milieu du nom, frappe continue ; métier vidé | suite insérée au curseur ; champ vide | idem |
+| B056-03 | 320 px, nom de 60 caractères | champ agrandi, rien de caché, compteur juste | idem |
+| B056-04 | brouillon non enregistré, sortie de la page, retour en arrière | valeur enregistrée, comme avant | idem |
+| B056-05 | P2, nom donné par Google, frappe continue | nom corrigé gardé | `votre-profil.spec.ts` |
+| B056-06 | texte collé sur deux lignes et métier en arabe avant les scripts, envoi en échec, puis réussi | saisie gardée ; nom enregistré sur une ligne | `votre-compte.spec.ts` |
+
+Vérifié à la main (28/12/2026) : aucun avertissement de React sur le serveur de développement. Non couvert : essai sur appareil ; frappe avant les scripts après un retour en arrière.
 
 ### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
 Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
