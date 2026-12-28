@@ -2558,6 +2558,34 @@ Commande : `pnpm test:e2e votre-compte votre-profil`. Scripts retenus par `holdS
 
 Vérifié à la main (28/12/2026) : aucun avertissement de React sur le serveur de développement. Non couvert : essai sur appareil ; frappe avant les scripts après un retour en arrière.
 
+### 7.100 Administration : fiche d'un professionnel et journal (ticket 059-l) — besoins US-A3, US-A10, US-P4 (CA7)
+Commandes : `pnpm --filter @rdv/web test src/admin admin-guard` ; `pnpm --filter @rdv/db test admin-scope` ; `pnpm test:e2e administration`. Serveurs : ceux de la partie 7.97. Le journal est commun à tous les tests : chacun n'y cherche que ses lignes (`helpers/admin-history.ts`).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059L-01 | de la liste à la fiche, puis retour | un seul lien par ligne ; coordonnées, compteurs (ce mois-ci, depuis le début) ; ni bouton ni lien d'action | `administration-fiche.spec.ts` |
+| 059L-02 | chaque état ; abonnement pas ouvert, même suspendu à la main | mot, échéance, date de suspension en grâce seulement ; phrase « pas encore ouvert » ou « en suppression » | idem, `professional-record-view.test.ts` |
+| 059L-03 | e-mail en échec, ou réservé sans résultat | deux phrases et deux encadrés distincts ; nom court et jour du dernier essai ; ni objet ni adresse | idem |
+| 059L-04 | historique : vide, long, tous les genres, ligne annulée, réactivation à la même heure que la suspension | le plus récent d'abord ; montants à deux décimales ; ligne barrée, « Noté le… » puis « Annulé le… », effet et motif de l'annulation non barrés | idem |
+| 059L-05 | visio activée, puis annulée (CA10) | formule avant et après, motif ; formule de chaque paiement | idem, `journal-view.test.ts` |
+| 059L-06 | identifiant inconnu, mal formé ; compte effacé après l'ouverture de la liste | même page « introuvable », 404 | `administration-fiche.spec.ts` |
+| 059L-07 | journal : chaque action, accès compris | date et heure du Maroc, valeurs changées seulement, motif, lien vers la fiche | idem, `journal-view.test.ts` |
+| 059L-08 | journal : compte effacé | « Compte effacé », sans lien, nom ni motif | idem |
+| 059L-09 | actions ajoutées entre deux pages ; repère inconnu ou illisible | rien de sauté ni de répété ; première page | idem, `admin-scope.int.test.ts` |
+| 059L-10 | client, rendez-vous, message compté | absents de la réponse de la fiche et du journal | `administration-fiche.spec.ts` |
+| 059L-11 | fiche et journal pour toute autre personne ; accès expiré | réponse d'une adresse inconnue ; écran du code | `administration.spec.ts`, `administration-fiche.spec.ts` |
+| 059L-12 | 320 px, police à 200 %, motif et note de 500 caractères sans espace, nom long, hors ligne, clavier | rien de coupé, police large comprise (`wideFontProblems`) ; aucun défaut bloquant d'axe | `administration-fiche.spec.ts` |
+| 059L-13 | trois comptes suivis par les vraies actions : durée fausse annulée, prolongations, suspensions répétées, payé après la suspension, visio activée | dates calculées à la main d'après `docs/besoins.md`, 10.3 ; le journal dit la même chose | `professional-history.int.test.ts` |
+| 059L-14 | données de navigation (RSC) et préchargement : visiteur, professionnel, code de plus de 2 heures ; fiche existante, inconnue, mal formée, journal | comme une adresse inconnue, ou renvoi vers l'écran du code ; aucun nom ni motif | `administration-fiche.spec.ts` |
+| 059L-15 | nom, note et motifs écrits comme du HTML ou un lien | montrés tels quels, aucun élément créé | idem |
+| 059L-16 | requêtes d'une page du journal | quatre, quel que soit le nombre d'actions | `admin-scope.int.test.ts` |
+| 059L-17 | formule de la situation (CA10) : essai, essai déjà payé, sans visio, retour de la visio payé, visio activée, activation annulée, grâce, suspendu, en suppression, pas ouvert | formule du jour et dernier jour avant le changement ; « Visio comprise pendant l'essai » ; rien sans paiement hors de l'essai | `subscription-status.test.ts`, `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
+| 059L-18 | numéro déclaré ou prouvé ; compte en arabe | « Pas encore vérifié » à côté du premier seulement ; « Arabe » | `professional-record-view.test.ts`, `administration-fiche.spec.ts` |
+| 059L-19 | formule de huit comptes suivis par les vraies actions, au début et à la fin de chaque jour ; la même dans `shownPlan` | calcul à la main d'après `docs/besoins.md`, 10.3 bis | `professional-history.int.test.ts` |
+| 059L-20 | compte effacé : paiements, activation et annulations au journal | formule des paiements gardée ; ni nom, ni lien, ni motif | idem |
+
+Non couvert : essai sur appareil ; écrans « fiche illisible » et « journal illisible » ; compte effacé pendant la lecture, vérifié en base seulement (partie 7.93).
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

@@ -110,6 +110,7 @@
 | `price` | D | Un nouveau prix s'applique seulement aux paiements suivants. Une période déjà payée ne change pas de prix. | يُطبَّق الثمن الجديد على الأداءات الموالية فقط. ولا يتغير ثمن فترة سبق أداؤها. |
 | `notice` | **T5** | Nous vous prévenons par e-mail au moins 30 jours avant un changement de prix ou de conditions. | نُعلمكم عبر البريد الإلكتروني قبل 30 يومًا على الأقل من أي تغيير في الأثمان أو الشروط. |
 | `terms` | **T5** | Les nouvelles conditions s'appliquent à partir de votre paiement suivant. | تُطبَّق الشروط الجديدة ابتداءً من أدائكم الموالي. |
+| `videoAddOn` *(ajouté le 2026-12-28, juste après `terms`)* | complément pour la visio | Régler le complément pour la visio ne change pas les conditions de votre période en cours. | أداء المبلغ التكميلي للفيديو لا يغيّر الشروط المطبقة على فترتكم الحالية. |
 
 ### Assemblage
 

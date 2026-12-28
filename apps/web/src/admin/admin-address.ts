@@ -15,6 +15,14 @@
 export const ADMIN_HOME_PATH = "/admin";
 /** Écran A1, saisie du code. */
 export const ADMIN_VERIFICATION_PATH = "/admin/verification";
+/** Écran A4, journal. */
+export const ADMIN_JOURNAL_PATH = "/admin/journal";
+/** Page du journal : actions plus anciennes, ou plus récentes, que celle de cet identifiant. */
+export const JOURNAL_OLDER_PARAM = "avant";
+export const JOURNAL_NEWER_PARAM = "apres";
+
+/** Écran A3, fiche d'un professionnel. */
+export const adminRecordPath = (professionalId: string) => `/admin/professionnels/${professionalId}`;
 
 /** Posé par le relais : la personne n'est pas l'administrateur. */
 export const ADMIN_HIDDEN_HEADER = "x-rdv-admin-hidden";
