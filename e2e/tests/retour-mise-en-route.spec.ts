@@ -544,3 +544,32 @@ test.describe("page périmée sans JavaScript", () => {
     await expect(nameField(page)).toHaveValue("Nadia Tazi");
   });
 });
+
+test("requêtes directes sur P2 : ouverture avec l'en-tête interne redirigée, envoi sans action sans effet, rien sans session", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const email = await signIn(page);
+  createProfessionalProfile(email, "CLAY", `e2e-${randomUUID()}`);
+  addWeeklyAvailability(email);
+  const before = stored(email);
+  const forged = { "x-rdv-pro-request-method": "POST" };
+  for (const [path, target] of [
+    ["/pro/profil", "/pro"],
+    ["/pro/profil?retour=%2Fpro%2Fclients", "/pro/clients"],
+  ] as const) {
+    const opened = await page.request.get(path, { headers: forged, maxRedirects: 0 });
+    expect(opened.status()).toBe(307);
+    expect(opened.headers()["location"]).toBe(target);
+  }
+  const form = { displayName: "Nadia Tazi", phone: typed(uniqueMobile()) };
+  await page.request.post("/pro/profil", { form, maxRedirects: 0 });
+  expect(stored(email)).toEqual(before);
+
+  const visitor = await playwright.request.newContext({ baseURL });
+  const refused = await visitor.post("/pro/profil", { form, headers: forged, maxRedirects: 0 });
+  expect(refused.status()).toBe(307);
+  expect(refused.headers()["location"]).toBe(LOGIN_PATH);
+  await visitor.dispose();
+});
