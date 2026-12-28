@@ -145,9 +145,7 @@ const PAST_NOTICE_SELECT = {
  * Faits d'abonnement des comptes à examiner : ni en suppression, ni suspendus à la main. Un registre incohérent
  * n'écarte que son compte ; `unreadableCount` les compte.
  */
-export async function listSubscriptionFactsForJob(
-  db: DbClient,
-): Promise<{
+export async function listSubscriptionFactsForJob(db: DbClient): Promise<{
   accounts: { professionalId: string; facts: StoredSubscriptionFacts }[];
   unreadableCount: number;
 }> {

@@ -306,9 +306,9 @@ describe("pannes et limites", () => {
     for (let minutes = 0; minutes <= 180; minutes += 5) {
       const { run } = pass(plusMinutes(at("2027-01-28"), minutes), minutes < 60 ? down : up);
       await run.catch((error: Error) => expect(error.message).toBe(INCOMPLETE));
+      // Un seul appel par passage en panne : le premier échec arrête tout, les autres comptes gardent leurs essais.
+      expect(down.calls).toBe(Math.min(minutes / 5 + 1, 3));
     }
-    // Un seul appel par passage en panne, puis plus rien : chaque compte attend ses deux heures.
-    expect(down.calls).toBe(3);
     expect(up.sentMessages).toHaveLength(3);
     for (const { id } of pros) {
       expect(await readNotices(id)).toMatchObject([{ status: "SENT", attempts: 2 }]);
