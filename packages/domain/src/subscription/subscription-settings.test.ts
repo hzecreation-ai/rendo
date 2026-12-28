@@ -53,15 +53,59 @@ describe("readSubscriptionSettings", () => {
   it.each([
     [
       "SUBSCRIPTION_STARTS_ON",
-      ["04/02/2027", "2027-2-4", "2027-02-30", "2027-13-01", "0027-02-04", "2027-02-04T00:00", "demain"],
+      [
+        "04/02/2027",
+        "2027-2-4",
+        "2027-02-30",
+        "2027-02-31",
+        "2027-02-29",
+        "2027-00-10",
+        "2027-13-01",
+        "0027-02-04",
+        "2019-12-31",
+        "2100-01-01",
+        "2027 -02-04",
+        "2027-02-04T00:00",
+        "2027-02-04 00:00",
+        "٢٠٢٧-٠٢-٠٤",
+        "demain",
+      ],
     ],
     [
       "SUBSCRIPTION_MONTHLY_PRICE_CENTIMES",
-      ["0", "-5", "+5", "1,5", "1.5", "1 000", "1e3", "12 DH", "9".repeat(20)],
+      [
+        "0",
+        "000",
+        "-5",
+        "+5",
+        "1,5",
+        "1.5",
+        "1 000",
+        "1\u00a0000",
+        "1e3",
+        "0x10",
+        "١٢٣",
+        "12 DH",
+        "9".repeat(20),
+      ],
     ],
     [
       "SUBSCRIPTION_YEARLY_PRICE_CENTIMES",
-      ["0", "-5", "+5", "1,5", "1.5", "1 000", "1e3", "12 DH", "9".repeat(20)],
+      [
+        "0",
+        "000",
+        "-5",
+        "+5",
+        "1,5",
+        "1.5",
+        "1 000",
+        "1\u00a0000",
+        "1e3",
+        "0x10",
+        "١٢٣",
+        "12 DH",
+        "9".repeat(20),
+      ],
     ],
   ])("%s mal écrit : nommé comme illisible", (setting, values) => {
     for (const value of values) {
@@ -70,6 +114,13 @@ describe("readSubscriptionSettings", () => {
         problems: [{ setting, problem: "UNREADABLE" }],
       });
     }
+  });
+
+  it("29 février d'une année bissextile : une vraie date", () => {
+    const leapDay = Date.UTC(2028, 1, 29);
+    expect(
+      readSubscriptionSettings({ ...complete, SUBSCRIPTION_STARTS_ON: "2028-02-29" }, leapDay),
+    ).toMatchObject({ isOpen: true, startsOn: leapDay });
   });
 
   it("plusieurs problèmes à la fois : tous nommés, dans l'ordre, sans aucune valeur, même avant l'ouverture", () => {

@@ -36,6 +36,12 @@ describe("readSubscriptionConfig (tâche planifiée)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("ouvre aussi à minuit GMT en été : plus d'heure d'avance au Maroc", () => {
+    const summer = { ...complete, SUBSCRIPTION_STARTS_ON: "2027-07-01" };
+    expect(readSubscriptionConfig(summer, new Date("2027-06-30T23:59:59Z"), warn).isOpen).toBe(false);
+    expect(readSubscriptionConfig(summer, new Date("2027-07-01T00:00:00Z"), warn).isOpen).toBe(true);
+  });
+
   it("valeurs illisibles : pas d'erreur ; chacune nommée une seule fois au journal, sans sa valeur", () => {
     const environment = {
       ...complete,

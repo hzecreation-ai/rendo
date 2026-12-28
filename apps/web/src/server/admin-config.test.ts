@@ -45,6 +45,16 @@ describe("readAdminSettings", () => {
     ]);
   });
 
+  it("plusieurs adresses, ou une adresse avec un nom : refusées, un seul administrateur", () => {
+    for (const value of [
+      "a@example.invalid,b@example.invalid",
+      "a@example.invalid b@example.invalid",
+      "Admin <a@example.invalid>",
+    ]) {
+      expect(adminConfig.readAdminSettings({ ADMIN_EMAIL: value }, warn).adminEmail, value).toBeNull();
+    }
+  });
+
   it("mise en place permise seulement par la valeur exacte « true », avec un avertissement sans adresse", () => {
     for (const value of ["TRUE", " true ", "1", "oui", "false"]) {
       expect(adminConfig.readAdminSettings({ ADMIN_SETUP_ALLOWED: value }, warn).isSetupAllowed).toBe(false);
