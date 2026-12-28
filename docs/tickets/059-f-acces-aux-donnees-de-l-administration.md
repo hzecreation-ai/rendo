@@ -1,6 +1,6 @@
 # Ticket 059-f — `forAdmin` : lire et noter, sans aucune donnée de client
 
-- **Statut** : revue + QA verte, à fusionner (CA6 à part : test à faire après la fusion du 059-g)
+- **Statut** : terminé, PR #155 (CA6 se termine avec le 059-g)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-a, 059-b, 059-q
