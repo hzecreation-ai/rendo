@@ -45,6 +45,7 @@ Avec tout, sauf un ticket qui modifie les mêmes liens.
 Relecture juridique (choix du porteur du 2026-12-14 : aucune).
 
 ## Questions au porteur
-**Faut-il cette page avant d'ouvrir l'abonnement ?** *Proposition du PO : oui, courte.* Si non, ce ticket est abandonné et le 059-z ne l'attend plus.
+Aucune (page acceptée : décision 58.4).
 
 ## Décisions
+- 2026-12-28, architecte (décision 59) : les textes du PO couvrent les deux formules (choix au paiement, changement au paiement suivant, visios déjà réservées maintenues). Le code ne change pas.

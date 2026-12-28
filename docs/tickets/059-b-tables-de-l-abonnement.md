@@ -20,6 +20,12 @@ Toutes les tables du chantier existent, en **une seule migration**. Une fonction
 - [ ] CA6 : recharger la démonstration ne laisse aucune ligne orpheline.
 - [ ] CA7 : `apps/web/src/auth-tables.test.ts` et la liste figée des exports de `@rdv/db` mises à jour ; `pnpm check` vert.
 
+**Complément « formules » (décision 59), avant la fusion, dans la même migration**
+- [ ] CA8 : le tableau « Formules » de l'ADR 010, partie 1, est appliqué : énumération `SubscriptionPlan`, colonne `plan`, genre `VIDEO_ACTIVATED` du registre et du journal, contraintes.
+- [ ] CA9 : la base refuse : un paiement sans formule ; une prolongation avec une formule ; une activation de la visio sans motif, ou avec une formule, un montant, une durée, un moyen, une date de réception, une note ou des jours.
+- [ ] CA10 : `loadSubscriptionFacts` rend `plan` pour un paiement et les lignes `VIDEO_ACTIVATED` (sans leur motif).
+- [ ] CA11 : effacement d'un compte : lignes `VIDEO_ACTIVATED` supprimées, formule gardée sur les paiements.
+
 ## Fichiers concernés
 - `packages/db/prisma/schema.prisma` et une migration nouvelle
 - Nouveau : `packages/db/src/subscription-facts.ts` et ses tests d'intégration
@@ -50,3 +56,4 @@ Tranché le 2026-12-28 (décision 58) : paiements gardés sans le nom.
 
 ## Décisions
 - 2026-12-28, architecte : un seul registre pour les paiements et les prolongations, car « la dernière ligne » porte sur les deux.
+- 2026-12-28, architecte : les formules entrent dans cette migration tant qu'elle n'est pas fusionnée ; après, il faudrait inventer une formule pour les paiements déjà notés. Pas de borne haute du montant en base : la limite de la colonne suffit, la vraie borne est dans `domain` (059-c, 059-q). Une base de développement qui a déjà reçu l'ancienne version de la migration refusera la nouvelle : la QA et le développeur utilisent une base neuve, sans toucher au volume partagé.

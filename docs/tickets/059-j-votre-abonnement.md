@@ -3,8 +3,7 @@
 - **Statut** : à faire
 - **Taille** : M
 - **Ticket parent** : 059
-- **Dépendances** : 059-d, 059-e ; maquettes validées ; réponse du porteur à la question 1 (hypothèse : page unique)
-- **Besoins** : US-P2, US-P3, US-P5
+- **Dépendances** : 059-d, 059-e ; maquettes validées- **Besoins** : US-P2, US-P3, US-P5
 - **Recette PO** : requise
 - **Branche** : `feature/059-j-votre-abonnement`
 
@@ -21,6 +20,8 @@ Le professionnel sait où en est son abonnement, et il est prévenu à temps, sa
 - [ ] CA7 : compte suspendu : agenda, clients, annulation, visio, réglages et suppression du compte s'ouvrent et fonctionnent.
 - [ ] CA8 : lecture impossible : `proSubscription.error.loadFailed` sur P12 ; l'agenda s'affiche sans bandeau.
 - [ ] CA9 : tests automatiques, axe, suite complète verte ; captures validées par le porteur.
+
+- [ ] CA10 (décision 59) : P12 montre la formule selon l'assemblage de `docs/revues/2026-12-28-deux-formules-po.md`, partie 3 : visio comprise pendant l'essai, formule du jour, prochain changement déjà payé, deux formules dans « Comment payer ». Toujours sans prix, lien ni bouton. Les bandeaux propres à la visio sont au 059-r.
 
 ## Fichiers concernés
 - Nouveaux : `apps/web/src/app/(app)/pro/(espace)/reglages/abonnement/page.tsx`, `apps/web/src/pro-subscription/` (vue calculée, bandeau, tests)
@@ -53,6 +54,6 @@ Avis PO, parties 2 et 3 (sauf `proLogin` et `proAccount`, au 059-o).
 Liste des paiements, bouton « J'ai payé » (écartés par le PO).
 
 ## Questions au porteur
-Question 1 du PO : page unique sans prix ni coordonnées. *Proposition : oui.*
+Aucune (page unique sans prix ni consignes : décision 58.1).
 
 ## Décisions
