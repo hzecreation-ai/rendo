@@ -112,9 +112,9 @@ test(
       table.getByRole("row", { name: /^Minutes de visio \(par participant\) 60 2\s760$/ }),
     ).toBeVisible();
 
-    // Retour et « Noter un paiement » (059-m) : aucun autre lien, donc aucun vers l'espace du professionnel.
+    // Retour, « Noter un paiement » (059-m), « Prolonger » et « Suspendre » (059-n) : aucun autre lien, donc aucun vers l'espace du professionnel.
     await expect(main.getByRole("button")).toHaveCount(0);
-    await expect(main.getByRole("link")).toHaveCount(2);
+    await expect(main.getByRole("link")).toHaveCount(4);
     await expect(main.getByRole("link", { name: "Noter un paiement" })).toHaveAttribute(
       "href",
       `${recordPathOf(email)}/paiement`,

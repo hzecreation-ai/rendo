@@ -5,7 +5,7 @@ import type { FormStateAction } from "../components/send-failure";
 import { Message } from "../components/ui/message";
 import { TextField } from "../components/ui/text-field";
 import { WrappingTextField } from "../components/ui/wrapping-text-field";
-import { ActionForm, type ActionFormTexts, useActionForm } from "./action-form";
+import { ActionForm, type ActionFormTexts, useActionForm, usePreviewRequest } from "./action-form";
 import { type ActionPreview, PAYMENT_FIELDS, type PaymentState, keepSent } from "./action-state";
 import { ChoiceField } from "./choice-field";
 import type { AdminCodeState } from "./verification-state";
@@ -65,12 +65,12 @@ export function PaymentForm({
   codeAction: FormStateAction<AdminCodeState>;
 }) {
   const control = useActionForm(action, initialState, toSendFailed);
-  const { state, responseCount, formRef, setPreview } = control;
+  const { state, responseCount, formRef } = control;
+  const requestPreview = usePreviewRequest(control);
   const { values, errors } = state;
   const amountRef = useRef<HTMLInputElement>(null);
   /** Dernier prix écrit par l'écran : tant que le champ le montre, il suit la formule et la durée. */
   const filledPriceRef = useRef("");
-  const previewRequestRef = useRef(0);
 
   function readChoices() {
     const formData = new FormData(formRef.current!);
@@ -89,19 +89,15 @@ export function PaymentForm({
     filledPriceRef.current = price;
   }
 
-  async function refreshPreview() {
-    const request = ++previewRequestRef.current;
+  function refreshPreview() {
     const choices = readChoices();
-    setPreview(null);
-    if (!choices.plan || !choices.months || !choices.receivedOn) return;
-    // Sans réponse, pas d'aperçu : à l'envoi, le serveur le montrera d'abord.
-    const preview = await previewAction(choices).catch(() => null);
-    if (request === previewRequestRef.current) setPreview(preview);
+    const isComplete = choices.plan && choices.months && choices.receivedOn;
+    void requestPreview(isComplete ? () => previewAction(choices) : null);
   }
 
   function handleChoice() {
     fillAmount();
-    void refreshPreview();
+    refreshPreview();
   }
 
   // À l'arrivée : choix faits avant le chargement des scripts, ou rendus par le navigateur.
@@ -109,13 +105,6 @@ export function PaymentForm({
   useEffect(() => {
     if (formRef.current?.querySelector("input:checked")) handleArrivalRef.current();
   }, [formRef]);
-
-  // La réponse du serveur porte son propre aperçu : une demande encore en route ne doit pas le remplacer.
-  useEffect(() => {
-    if (state.status !== "FAILED" && state.status !== "CODE_REQUIRED" && state.status !== "IDLE") {
-      previewRequestRef.current += 1;
-    }
-  }, [state]);
 
   return (
     <>
@@ -166,7 +155,7 @@ export function PaymentForm({
             error={errors.receivedOn}
             min={firstDay}
             max={lastDay}
-            onChange={() => void refreshPreview()}
+            onChange={refreshPreview}
             textDirection="ltr"
             // Police agrandie sur petit écran : l'année tient à côté de l'icône du calendrier.
             inputClassName="@max-[20em]/admin:px-2"

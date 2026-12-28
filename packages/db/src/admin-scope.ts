@@ -18,6 +18,7 @@ import {
   cleanSubscriptionText,
   findVoidableEntry,
   getPlanSummary,
+  getReactivationEffectKey,
   getShownEffectKey,
   getSubscriptionStatus,
   getUsageMonth,
@@ -195,6 +196,8 @@ export type NewPayment = ShownEffect & {
 export type NewExtension = ShownEffect & { submissionKey: string; days: number; reason: string };
 export type NewVideoActivation = ShownEffect & { submissionKey: string; reason: string };
 export type EntryToVoid = ShownEffect & { entryId: string; reason: string };
+export type NewSuspension = ShownEffect & { reason: string };
+export type SuspensionToLift = ShownEffect;
 
 /** Ligne notée ou visée, et abonnement avant et après l'action. */
 export type AdminActionResult = { targetId: string; before: SubscriptionStatus; after: SubscriptionStatus };
@@ -464,9 +467,9 @@ export function forAdmin(db: DbClient) {
       /** Refuse selon l'état, sinon écrit. Rend l'identifiant de la ligne visée. */
       write: (tx: Tx, stored: StoredSubscriptionFacts, before: SubscriptionStatus) => Promise<string>;
       journalKind: AdminActionKind;
-      /** `null` : l'action ne montre pas d'échéance à comparer (suspendre, réactiver). */
-      shownEffect: string | null;
-    },
+      /** Empreinte de ce que montre l'écran ; par défaut, la situation avant et après. */
+      toEffectKey?: typeof getReactivationEffectKey;
+    } & ShownEffect,
   ): Promise<AdminActionResult> {
     // Le verrou porte sur le texte de l'identifiant : en majuscules, ce ne serait pas celui des réservations.
     const professionalId = requestedId.toLowerCase();
@@ -485,7 +488,8 @@ export function forAdmin(db: DbClient) {
         if (!after) throw new AdminActionRefusedError("NOT_FOUND");
         // Comparé après l'écriture, que ce refus annule : l'effet est celui qui serait enregistré, et un refus plus
         // précis (ligne déjà annulée…) passe avant.
-        if (action.shownEffect !== null && action.shownEffect !== getShownEffectKey(before, after)) {
+        const { toEffectKey = getShownEffectKey } = action;
+        if (action.shownEffect !== toEffectKey(before, after, now)) {
           throw new AdminActionRefusedError("SITUATION_CHANGED");
         }
         await tx.adminAction.create({
@@ -785,12 +789,12 @@ export function forAdmin(db: DbClient) {
     async suspend(
       context: AdminActionContext,
       professionalId: string,
-      { reason }: { reason: string },
+      { reason, shownEffect }: NewSuspension,
     ): Promise<AdminActionResult> {
       const cleanedReason = cleanReason(reason);
       return act(context, professionalId, {
         journalKind: "SUSPENDED",
-        shownEffect: null,
+        shownEffect,
         async write(tx, stored) {
           if (stored.openSuspension) throw new AdminActionRefusedError("ALREADY_SUSPENDED");
           const { id } = await tx.subscriptionSuspension.create({
@@ -803,10 +807,15 @@ export function forAdmin(db: DbClient) {
     },
 
     /** Lève la suspension à la main (US-A8), sans rendre de jour. Double envoi : `NOT_SUSPENDED`. */
-    async reactivate(context: AdminActionContext, professionalId: string): Promise<AdminActionResult> {
+    async reactivate(
+      context: AdminActionContext,
+      professionalId: string,
+      { shownEffect }: SuspensionToLift,
+    ): Promise<AdminActionResult> {
       return act(context, professionalId, {
         journalKind: "REACTIVATED",
-        shownEffect: null,
+        toEffectKey: getReactivationEffectKey,
+        shownEffect,
         async write(tx, { openSuspension }) {
           if (!openSuspension) throw new AdminActionRefusedError("NOT_SUSPENDED");
           // Deux actions presque simultanées : l'heure lue avant le verrou peut précéder celle de la suspension.

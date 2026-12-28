@@ -651,7 +651,8 @@ test(
     const path = recordPathOf(newPro(10));
     await signInAsAdmin(context, baseURL, notOpenServer());
     await page.goto(path);
-    await expect(main(page).getByRole("link")).toHaveCount(1);
+    // Retour et « Suspendre » (059-n).
+    await expect(main(page).getByRole("link")).toHaveCount(2);
     await page.goto(`${path}/paiement`);
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   },
