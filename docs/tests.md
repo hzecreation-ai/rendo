@@ -2531,8 +2531,9 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 | 059O-01 | P1, abonnement ouvert, e-mail et WhatsApp, `fr` et `ar` | mention sous l'introduction ; ni prix, ni lien ; un seul champ | `abonnement-pages-existantes.spec.ts` |
 | 059O-02 | première inscription, abonnement ouvert | mêmes étapes ; pas de mention à l'étape du code | idem |
 | 059O-03 | P11, abonnement actif, `fr` et `ar` | échéance en toutes lettres, dernière ligne avant « définitive » | idem |
-| 059O-04 | P11 : essai, impayé, suspendu à la main ; en grâce | aucune ligne | idem ; `delete-account-flow.test.ts` |
-| 059O-05 | « Confidentialité », compte client allumé ou éteint | textes exacts, à leur place ; date changée ; Resend | `abonnement-pages-existantes.spec.ts` |
+| 059O-04 | P11 : essai, impayé, en grâce ; suspendu à la main sans paiement, paiement annulé, lendemain de l'échéance ou abonnement pas ouvert | aucune ligne | idem ; `delete-account-flow.test.ts` |
+| 059O-11 | P11 : suspendu à la main avec du temps payé, jour de l'échéance compris ; essai déjà payé | échéance annoncée | idem |
+| 059O-05 | « Confidentialité », compte client allumé ou éteint | textes exacts, à leur place ; date changée ; Resend ; usage du numéro | `abonnement-pages-existantes.spec.ts` |
 | 059O-06 | sept réglages complets, date d'ouverture à venir | mêmes lignes que le jour de l'ouverture | `privacy-recipients.test.ts`, `subscription-settings.test.ts` |
 | 059O-07 | un réglage absent ou illisible | page inchangée | idem |
 | 059O-08 | réglages absents, même avec un paiement noté | P1, P11 et « Confidentialité » inchangées | `pro-connexion`, `supprimer-son-compte`, `confidentialite` |
@@ -2540,6 +2541,8 @@ Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-conne
 | 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
 
 Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o). Non couvert : essai sur appareil, lecteur d'écran.
+
+**BUG-056** (ouvert, antérieur au ticket) : dans « Votre compte », un texte tapé avant la fin du chargement des scripts est remplacé par l'ancien. Test « BUG-056 » de `votre-compte.spec.ts` en `test.fixme` ; T9-13 ne couvre qu'un nom vide au départ.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

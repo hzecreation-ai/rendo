@@ -13,7 +13,7 @@ Les pages existantes disent la vérité sur l'abonnement, et n'en parlent pas ta
 
 ## Critères d'acceptation
 - [x] CA1 : abonnement ouvert : `proLogin.trialNotice` sur la page de connexion du professionnel, sans prix ni lien. Aucune étape ni champ de plus à l'inscription.
-- [x] CA2 : suppression du compte (P11) : `proAccount.deleteConfirm.subscription` seulement si l'état est actif.
+- [x] CA2 : suppression du compte (P11) : `proAccount.deleteConfirm.subscription` seulement s'il reste du temps payé (actif, ou suspendu à la main avant l'échéance).
 - [x] CA3 : page « Confidentialité », en français et en arabe : les lignes de l'avis PO, partie 6, **dès que les sept réglages sont complets, même si la date d'ouverture est à venir** ; date de mise à jour changée avec elles. Cette page lit les réglages à la construction du site : sans cela, elle ne changerait pas le jour de l'ouverture.
 - [x] CA4 : réglages absents : les trois pages sont identiques à aujourd'hui.
 - [x] CA5 : `docs/play-store/securite-des-donnees.md` relu : ce que l'appli demande et ce qu'elle garde sur les paiements. Le porteur saisit lui-même dans la Play Console.
@@ -53,6 +53,7 @@ Aucune (paiements gardés sans le nom : décision 58.5).
 
 ## Décisions
 - 2026-12-28, architecte (décision 59) : deux textes de « Confidentialité » citent la formule (`docs/revues/2026-12-28-deux-formules-po.md`, partie 7, qui remplace ceux de l'avis précédent). Aucun autre changement.
+- 2026-12-28, PO : la ligne de l'abonnement s'affiche aussi pour un compte suspendu à la main, s'il y a un paiement valable et que l'échéance n'est pas passée (jour compris). Source : `docs/besoins.md`, 10.8 (temps payé restant) et 10.2 (l'échéance court pendant une suspension à la main) ; décision 60.4. Remplace « seulement si l'abonnement est actif » de l'avis `2026-12-28-admin-abonnement-po.md`.
 
 ## Réalisation (2026-12-28)
 
@@ -89,6 +90,16 @@ Un redémarrage avec les réglages suffit donc. La nouvelle construction demand�
 - **Google Play** : *Purchase history* n'est pas déclaré, car les paiements ne partent pas de l'appli. Le porteur confirme dans la console.
 
 **Non vérifié** : appareil réel, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
+
+## Reprise (2026-12-28)
+- **« Confidentialité »** : `privacy.section.data.pro.2WithSubscription` remplace la ligne 2 dès que les sept réglages sont complets. Sinon la ligne d'avant, désormais vérifiée mot pour mot.
+- **Suppression du compte** : `deleteConfirmLines` reçoit aussi `hasValidPayment` et suit la règle du PO. Un essai déjà payé est bien `ACTIVE` sans formule du jour : `plan` n'est pas lu.
+- **BUG-056** : confirmé, antérieur à ce ticket, non corrigé ici (fiche `BUG-056-texte-tape-avant-les-scripts-efface.md`). Le test reste en `test.fixme`.
+- **Captures** : refaites, avec la suppression en arabe sur ordinateur en plus.
+
+**Fichiers** : `privacy-page.tsx`, `privacy-recipients.ts`, `privacy.json` (fr et ar), `delete-account-flow.ts`, `reglages/compte/page.tsx` (commentaire), tests, `docs/tests.md` (7.99).
+
+**Résultat** : `pnpm check` vert, 3 941 tests. e2e : `abonnement-pages-existantes` et `confidentialite`, 67 réussis ; `pro-connexion`, `supprimer-son-compte` et `votre-compte`, 380 réussis, 20 sautés, aucun échec sur WebKit. Suite complète à la CI (CA7).
 
 ## Revue + QA (28/12/2026) : **interrompue, à reprendre**
 Arrêtée en cours de route, sans verdict. Ce qui en reste :
