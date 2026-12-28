@@ -1,6 +1,6 @@
 # BUG-056 — « Votre compte » : un nom corrigé avant la fin du chargement des scripts est remplacé par l'ancien
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : revue + QA verte, CI à passer
 - **Gravité** : mineure (réseau lent seulement ; mais un nom faux peut être enregistré, voir « Obtenu »)
 - **Trouvé le** : 28/12/2026, par la QA du ticket 059-o
 - **Tickets liés** : 049 (origine), 034 (P11), 009 (P2), 013 (nom donné par Google)
