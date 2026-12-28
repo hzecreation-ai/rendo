@@ -2384,6 +2384,11 @@ Commande : `pnpm test:e2e reservations-fermees`. Cinquième serveur (partie 7.75
 | 059I-06 | « Choisir un autre créneau » depuis « Votre rendez-vous » | page fermée ; clavier : langue, puis bas de page |
 | 059I-07 | sans visio, aucune plage sur place | page fermée, et erreur si cela arrive pendant une réservation |
 | 059I-08 | sans visio, plages sur place | elles seules ; « plus disponible » au retour ; « aucun créneau libre » si tout est pris |
+| 059I-09 | rendez-vous pris avant la fermeture | C3, « Votre rendez-vous » (« Je confirme ») et « Mes rendez-vous » inchangés ; C2 rouverte sur la même heure : C3 |
+
+Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-i.
+
+**Échecs groupés et sans rapport entre eux** (page d'erreur, « n'ont pas pu s'afficher ») : chercher « too many clients already » dans `docker logs rdv-pro-db-1`. La base locale accepte 100 connexions, partagées par les tests de tous les worktrees.
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

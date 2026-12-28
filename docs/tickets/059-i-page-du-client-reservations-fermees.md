@@ -1,6 +1,6 @@
 # Ticket 059-i — La page du client quand les réservations sont fermées
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte ; captures (CA8) et recette PO à faire
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquette validée (`docs/design/maquettes/`)
@@ -65,7 +65,7 @@ Faite le 2026-12-28.
 - `return-alert.tsx` : `pathAfterReload` retire l'erreur de l'adresse une fois le message montré, donc un rechargement ne la répète pas.
 - `fr/booking.json`, `ar/booking.json` : `closed.*` et `error.closed`, textes de l'avis du PO.
 - `e2e/playwright.config.ts` : abonnement ouvert, date et prix fictifs, sur le cinquième serveur (« …-all-on ») ; réglages vides sur les autres.
-- `e2e/tests/reservations-fermees.spec.ts`, `captures-059i.spec.ts`, `helpers/subscription.ts` (nouveaux) ; `docs/tests.md`, partie 7.93.
+- `e2e/tests/reservations-fermees.spec.ts`, `captures-059i.spec.ts`, `helpers/subscription.ts` (nouveaux) ; `docs/tests.md`, partie 7.96.
 
 `reserver/page.tsx`, `reserver/actions.ts`, `booking-flow.ts` et `booking-form.tsx` ne changent pas : C2 ramenait déjà à C1, et l'erreur se montre sur la page fermée, pas dans le formulaire.
 
@@ -87,3 +87,61 @@ Faite le 2026-12-28.
 - Règle « le jour où le client réserve » : seules les fonctions existantes sont appelées, rien à changer ici si elle bouge.
 
 **Non vérifié** : appareil réel, navigateur de WhatsApp, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important. Restent les captures à valider par le porteur (CA8), la recette PO et la suite e2e complète en CI (CA7).
+
+### Tests
+| e2e | Résultat |
+|---|---|
+| `reservations-fermees` | 19 réussis, dont 1 ajouté |
+| tous les `parcours-*` et `axe-tous-les-ecrans` (abonnement ouvert) | 36 réussis |
+| `choisir-un-creneau`, `apercu-du-lien` (abonnement pas ouvert) | 206 réussis, 50 sautés |
+| `captures-059i` | 6 captures, regardées |
+
+`pnpm check` : celui du développeur ; le code du site n'a pas changé depuis.
+
+**Un échec expliqué** : deux passages des captures ont échoué, avec la page d'erreur ou le titre habituel de C1. Aux secondes de ces échecs, PostgreSQL refusait des connexions (« too many clients already ») : d'autres agents testaient sur la même base. Ensuite, 13 passages sur 13 réussis. Le ticket n'est pas en cause.
+
+### Critères d'acceptation
+- CA1, CA2 : ✅ textes identiques à l'avis du PO, en français et en arabe. Réponse, données de navigation, aperçu et scripts sans aucun mot sur la raison ; même page pour les deux suspensions.
+- CA3 : ✅ erreur avec `role="alert"` et le focus, aucun rendez-vous, retirée au rechargement.
+- CA4, CA5, CA6, CA9 : ✅.
+- CA7 : ⚠️ axe vert dans les trois thèmes ; suite complète laissée à la CI.
+- CA8 : à valider par le porteur.
+- US-C2 : ✅ C3, « Votre rendez-vous » et « Mes rendez-vous » inchangés chez un compte suspendu.
+- Conditions : ✅ 320 px, 200 %, nom très long, clavier, sans JavaScript.
+
+### Écart avec la maquette : acceptable
+Contenu, ordre, icône et encadré d'erreur sont conformes ; l'erreur est sous le titre, comme sur la planche. Les différences viennent de l'en-tête et du bas de page de C1, que la fiche de la maquette demande de garder. À montrer au porteur avec les captures : sur ordinateur, le professionnel est dans une carte et le titre est plus petit ; le bas de page n'est pas centré.
+
+### Revue de code
+Bloquant : aucun. Important : aucun.
+
+Mineur, rien à corriger :
+- `[slug]/page.tsx`, `generateMetadata` : les deux titres d'onglet sont identiques aujourd'hui, donc attendre les créneaux pour choisir le titre ne change rien à l'écran. Aucune requête de plus : la lecture est partagée avec la page.
+- Sans JavaScript, l'erreur reste au rechargement, car elle est dans l'adresse.
+
+### Cinquième serveur avec l'abonnement ouvert : à garder
+- Il est réglé comme la future production, et l'abonnement en fera partie. Les quatre autres serveurs gardent l'état d'aujourd'hui.
+- Un sixième serveur ajouterait un démarrage, une base et des connexions, alors que la base locale sature déjà.
+- **À faire au 059-h** : la tâche lancée par les parcours (`runScheduledPass`) ne reçoit pas ces réglages, donc elle voit l'abonnement fermé. Lui donner les mêmes, ou écrire pourquoi non.
+- **À surveiller au 059-j** : un bandeau d'abonnement s'affichera dans ces parcours si un compte n'est plus en essai.
+
+### Contre-épreuves
+Quatre mutations, site reconstruit à chaque fois, toutes annulées, `git diff` vide.
+
+| Mutation | Tests rouges |
+|---|---|
+| un attribut avec la raison dans la page | 2 |
+| erreur laissée dans l'adresse | 3 |
+| pas de focus sur l'erreur | 3 |
+| aperçu du lien retiré quand c'est fermé | 2 |
+
+### Ajouts de la QA
+- `reservations-fermees.spec.ts` : rendez-vous pris avant la fermeture (US-C2).
+- `docs/tests.md` : partie renumérotée 7.96, cas 059I-09, conseil sur la base saturée.
+
+### Non vérifié
+Appareil réel, navigateur de WhatsApp, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
