@@ -87,7 +87,7 @@ Textes : `docs/revues/2026-12-28-deux-formules-po.md`, partie 3. Aucun ne manque
 - 200 % : l'icône de l'étiquette peut disparaître, jamais son mot. 320 px : aucun défilement horizontal.
 
 ## 8. Critères d'acceptation (en plus de ceux des tickets)
-1. P12 ne contient aucun bouton ni lien autre que le retour et le menu ; les adresses e-mail sont du texte.
+1. P12 ne contient aucun bouton ni lien autre que le retour, le menu et, sous les cartes, « Conditions de l'abonnement » (exception de la décision 61, ticket 059-p) ; les adresses e-mail sont du texte.
 2. Le bandeau est au-dessus du choix d'affichage dans les trois affichages ; il ne se ferme pas et ne déplace aucune action hors de l'écran à 375 px.
 3. Bandeau d'information jusqu'à l'échéance comprise ; d'avertissement ensuite.
 4. L'encadré « nouveau rendez-vous » garde sa place, sous le choix d'affichage.

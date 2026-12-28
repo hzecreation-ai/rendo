@@ -34,6 +34,7 @@ async function reminderOfNewProfessional() {
     videoYearlyPrice: "[prix]",
     instructions: "[consignes de paiement]",
     contact: "[adresse de contact]",
+    termsUrl: "[adresse des conditions]",
   });
   const send = (sender: EmailSender, at: Date, mark = markSubscriptionNotice, body = text.text) =>
     sendSubscriptionEmail({

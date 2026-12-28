@@ -15,11 +15,19 @@ export interface SubscriptionEmailConfig {
   sender: EmailSender;
   /** Adresse de contact écrite dans les e-mails, la même que sur le site. */
   contact: string;
+  /** Origine du site, sans barre finale : début du lien vers les conditions de l'abonnement (ticket 059-p). */
+  siteOrigin: string;
+}
+
+/** Origine de `SITE_URL`, ou `null` si elle manque ou n'est pas une adresse web. */
+function readSiteOrigin(value: string | undefined): string | null {
+  const url = URL.parse(value?.trim() ?? "");
+  return url && (url.protocol === "https:" || url.protocol === "http:") ? url.origin : null;
 }
 
 /**
- * Service d'e-mail et adresse de contact de la partie « e-mails d'abonnement » (ticket 059-h). Lus seulement quand
- * cette partie tourne : un mauvais réglage la fait échouer sans toucher aux rappels, d'où l'absence de contrôle au
+ * Service d'e-mail, adresse de contact et adresse du site de la partie « e-mails d'abonnement » (tickets 059-h et
+ * 059-p). Lus seulement quand cette partie tourne : un mauvais réglage la fait échouer sans toucher aux rappels, d'où l'absence de contrôle au
  * démarrage de la tâche (`job-environment.ts`).
  *
  * En production (`SEARCH_INDEXING=1`), le faux service est refusé : il noterait « envoyé » sans que rien ne parte.
@@ -49,5 +57,9 @@ export function createSubscriptionEmailConfig(
   if (checkEmailAddress(contact) !== "VALID") {
     throw new SubscriptionEmailConfigError("CONTACT_EMAIL manque ou n'est pas une adresse.");
   }
-  return { sender, contact: normalizeEmailAddress(contact) };
+  // Sans elle, l'e-mail qui demande de payer partirait sans les conditions, ou avec un lien faux.
+  const siteOrigin = readSiteOrigin(environment.SITE_URL);
+  if (siteOrigin === null)
+    throw new SubscriptionEmailConfigError("SITE_URL manque ou n'est pas une adresse.");
+  return { sender, contact: normalizeEmailAddress(contact), siteOrigin };
 }

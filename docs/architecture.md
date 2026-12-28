@@ -254,6 +254,7 @@ Règle : **un écran, une action principale** (en gras ci-dessous). Chaque écra
 | Écran | Adresse | Action principale |
 |---|---|---|
 | Page de présentation | `/` (français), `/ar` (arabe) ; rendue à l'avance, indexée en production ; présente l'outil (lien, réservation, rappel WhatsApp, visio), sans prix, témoignage ni chiffre inventé, et **sans parler des thèmes** (porteur, 2026-12-14) | **Créer mon compte** (vers P1) |
+| Conditions de l'abonnement | `/conditions` | aucune (page d'information, en ligne quand les réglages de l'abonnement sont complets ; liens depuis P12, la page de présentation et les e-mails d'abonnement ; ticket 059-p) |
 | Confidentialité | `/confidentialite` | aucune (page d'information, liens depuis C2, P1, P9, la page de présentation et l'appli) |
 | Demande de suppression de compte | `/suppression-compte` | aucune (explique comment supprimer son compte ; lien exigé par Google Play) |
 

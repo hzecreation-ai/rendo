@@ -5,6 +5,10 @@ import { LANDING_PATHS } from "../seo/site";
 import { ProductLogo } from "./product-logo";
 import { ThemeScope } from "./theme-scope";
 
+interface NotFoundProps {
+  locales: readonly [AppLocale, ...AppLocale[]];
+}
+
 /**
  * Page « introuvable » (ticket 032-b, CA9 ; maquette validée `docs/design/maquettes/page-introuvable.md`,
  * décision 36). Un seul composant pour deux cas :
@@ -17,7 +21,16 @@ import { ThemeScope } from "./theme-scope";
  * révèle rien (ni thème, ni nom, ni l'adresse tapée). Aucun « 404 » à l'écran. Langues imposées par l'appel
  * (`getTranslations({ locale, … })`) : rien n'est lu dans la requête.
  */
-export async function NotFoundView({ locales }: { locales: readonly [AppLocale, ...AppLocale[]] }) {
+export function NotFoundView({ locales }: NotFoundProps) {
+  return (
+    <ThemeScope theme="brand" className="flex min-h-dvh flex-col [overflow-wrap:anywhere]">
+      <NotFoundContent locales={locales} />
+    </ThemeScope>
+  );
+}
+
+/** La même page sans son jeu de couleurs, là où la mise en page le pose déjà (`LandingRoot`, ticket 059-p). */
+export async function NotFoundContent({ locales }: NotFoundProps) {
   const [pageLocale] = locales;
   const tLogo = await getTranslations({ locale: pageLocale, namespace: "landing.logo" });
   const tProduct = await getTranslations({ locale: pageLocale, namespace: "product" });
@@ -29,7 +42,7 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
   );
 
   return (
-    <ThemeScope theme="brand" className="flex min-h-dvh flex-col [overflow-wrap:anywhere]">
+    <>
       <header className="flex items-center border-b border-border px-4 py-2 min-[56em]:px-10">
         <a
           href={LANDING_PATHS[pageLocale]}
@@ -76,7 +89,7 @@ export async function NotFoundView({ locales }: { locales: readonly [AppLocale, 
           })}
         </div>
       </main>
-    </ThemeScope>
+    </>
   );
 }
 

@@ -47,6 +47,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "compte-supprime",
   "confidentialite",
   "suppression-compte",
+  // Conditions de l'abonnement (ticket 059-p)
+  "conditions",
   "langue",
   "exemples",
   "hors-ligne",

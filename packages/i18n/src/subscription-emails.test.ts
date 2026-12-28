@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MESSAGES } from "./messages";
 import {
   buildSubscriptionGraceEmail,
   buildSubscriptionOpenedEmail,
@@ -21,7 +22,11 @@ const INSTRUCTIONS = { instructions: "[consignes de paiement]" };
 /** Une ligne vide avant et après les consignes (recette PO du 2026-12-28). */
 const INSTRUCTIONS_BLOCK = ["", "[consignes de paiement]", ""];
 const CONTACT = { contact: "[adresse de contact]" };
-const PAYMENT = { ...PRICES, ...INSTRUCTIONS, ...CONTACT };
+const TERMS = { termsUrl: "[adresse des conditions]" };
+const PAYMENT = { ...PRICES, ...INSTRUCTIONS, ...CONTACT, ...TERMS };
+/** Ticket 059-p (CA4) : seule sur sa ligne, avant la dernière. */
+const TERMS_FR = "Avant de payer, lisez les conditions de l'abonnement\u00A0: [adresse des conditions]";
+const TERMS_AR = "قبل الأداء، اطلعوا على شروط الاشتراك: [adresse des conditions]";
 const DUE = { date: { year: 2027, month: 2, dayOfMonth: 4 } };
 const GRACE_END = { graceEnd: { year: 2027, month: 2, dayOfMonth: 11 } };
 const PAID = {
@@ -60,7 +65,7 @@ const PLANS_NOTE_AR = [
 
 describe("e-mails d'abonnement en français : contenu exact", () => {
   it("abonnement ouvert", () => {
-    expect(buildSubscriptionOpenedEmail("fr", { ...PRICES, ...CONTACT, ...DUE })).toEqual({
+    expect(buildSubscriptionOpenedEmail("fr", { ...PRICES, ...CONTACT, ...TERMS, ...DUE })).toEqual({
       subject: "Rendo\u00A0: votre essai gratuit jusqu'au 4 février 2027",
       text: lines(
         "Bonjour,",
@@ -69,6 +74,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         "Ensuite, vous choisirez l'une des deux formules\u00A0:",
         ...PLANS_FR,
         "Nous vous enverrons les consignes de paiement 7 jours avant cette date.",
+        TERMS_FR,
         "Une question\u202F? Écrivez-nous à [adresse de contact].",
       ),
     });
@@ -97,6 +103,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         ...INSTRUCTIONS_BLOCK,
         "Payer en avance ne vous fait perdre aucun jour.",
         "Si vous avez déjà payé, ignorez ce message\u00A0: nous noterons votre paiement.",
+        TERMS_FR,
         "Une question\u202F? Écrivez-nous à [adresse de contact].",
       ),
     });
@@ -117,6 +124,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         ...PLANS_FR,
         ...PLANS_NOTE_FR,
         ...INSTRUCTIONS_BLOCK,
+        TERMS_FR,
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
     });
@@ -134,6 +142,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
         ...PLANS_FR,
         ...PLANS_NOTE_FR,
         ...INSTRUCTIONS_BLOCK,
+        TERMS_FR,
         "Si vous avez déjà payé, écrivez-nous à [adresse de contact].",
       ),
     });
@@ -181,7 +190,7 @@ describe("e-mails d'abonnement en français : contenu exact", () => {
 
 describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", () => {
   it("abonnement ouvert", () => {
-    expect(buildSubscriptionOpenedEmail("ar", { ...PRICES, ...CONTACT, ...DUE })).toEqual({
+    expect(buildSubscriptionOpenedEmail("ar", { ...PRICES, ...CONTACT, ...TERMS, ...DUE })).toEqual({
       subject: `${RENDO_AR}: تجربتكم المجانية إلى غاية 4 فبراير 2027`,
       text: lines(
         "مرحبًا،",
@@ -190,6 +199,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         "بعد ذلك، ستختارون إحدى الصيغتين:",
         ...PLANS_AR,
         "سنرسل إليكم تعليمات الأداء قبل 7 أيام من هذا التاريخ.",
+        TERMS_AR,
         "لديكم سؤال؟ راسلونا على [adresse de contact].",
       ),
     });
@@ -214,6 +224,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         ...INSTRUCTIONS_BLOCK,
         "الأداء المسبق لا يُفقدكم أي يوم.",
         "إذا سبق لكم الأداء، تجاهلوا هذه الرسالة: سنسجّل أداءكم.",
+        TERMS_AR,
         "لديكم سؤال؟ راسلونا على [adresse de contact].",
       ),
     });
@@ -234,6 +245,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         ...PLANS_AR,
         ...PLANS_NOTE_AR,
         ...INSTRUCTIONS_BLOCK,
+        TERMS_AR,
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
     });
@@ -251,6 +263,7 @@ describe("e-mails d'abonnement en arabe : contenu exact, « Rendo » isolé", ()
         ...PLANS_AR,
         ...PLANS_NOTE_AR,
         ...INSTRUCTIONS_BLOCK,
+        TERMS_AR,
         "إذا سبق لكم الأداء، راسلونا على [adresse de contact].",
       ),
     });
@@ -332,4 +345,18 @@ describe("valeurs reçues", () => {
       expect(text).toContain(`\n\n${instructions}\n\n`);
     }
   });
+});
+
+describe("conditions de l'abonnement (ticket 059-p, CA4)", () => {
+  it.each(["fr", "ar"] as const)(
+    "%s : aucun lien dans « suspendu à la main » ni « paiement reçu »",
+    (locale) => {
+      const { line } = MESSAGES[locale].email.subscriptionTerms;
+      const start = line.split("{termsUrl}")[0] ?? "";
+      expect(start.length).toBeGreaterThan(10);
+      expect(buildSubscriptionSuspendedManuallyEmail(locale, CONTACT).text).not.toContain(start);
+      expect(buildSubscriptionPaidEmail(locale, { ...PAID, method: "CASH" }).text).not.toContain(start);
+      expect(buildSubscriptionSuspendedEmail(locale, PAYMENT).text).toContain(start);
+    },
+  );
 });

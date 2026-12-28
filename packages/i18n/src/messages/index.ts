@@ -36,6 +36,7 @@ import arProSubscription from "./ar/proSubscription.json";
 import arProTheme from "./ar/proTheme.json";
 import arPush from "./ar/push.json";
 import arSampleElements from "./ar/sampleElements.json";
+import arTerms from "./ar/terms.json";
 import arTime from "./ar/time.json";
 import arVideo from "./ar/video.json";
 import arWhatsapp from "./ar/whatsapp.json";
@@ -76,6 +77,7 @@ import frProSubscription from "./fr/proSubscription.json";
 import frProTheme from "./fr/proTheme.json";
 import frPush from "./fr/push.json";
 import frSampleElements from "./fr/sampleElements.json";
+import frTerms from "./fr/terms.json";
 import frTime from "./fr/time.json";
 import frVideo from "./fr/video.json";
 import frWhatsapp from "./fr/whatsapp.json";
@@ -126,6 +128,7 @@ const fr = {
   proTheme: frProTheme,
   push: frPush,
   sampleElements: frSampleElements,
+  terms: frTerms,
   time: frTime,
   video: frVideo,
   whatsapp: frWhatsapp,
@@ -171,6 +174,7 @@ const ar: Messages = {
   proTheme: arProTheme,
   push: arPush,
   sampleElements: arSampleElements,
+  terms: arTerms,
   time: arTime,
   video: arVideo,
   whatsapp: arWhatsapp,
