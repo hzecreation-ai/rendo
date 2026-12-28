@@ -2510,6 +2510,17 @@ Contre-épreuves de la revue + QA (28/12/2026) : dans la fiche 059-k.
 
 Non couvert : essai sur appareil ; vraie application d'authentification ; écran « liste illisible ».
 
+### 7.98 Codes envoyés quand le relais a ouvert l'instance de connexion (BUG-055) — ADR 005
+Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.int`. Le relais et les pages ont chacun leur copie du module ; les tests en chargent une seconde.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B055-01 | code WhatsApp demandé par une autre copie du module que celle de l'instance | le code arrive | `whatsapp-code.int.test.ts` |
+| B055-02 | vingt numéros en même temps, par les deux copies | chaque code n'ouvre que son numéro | idem |
+| B055-03 | ajout d'adresse e-mail, dix personnes en même temps, par les deux copies | chaque compte reçoit son adresse | `attach-proven-email.int.test.ts` |
+
+Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
