@@ -221,7 +221,30 @@ test(
     await openList(page);
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await expect(page).toHaveURL(/\/pro\/connexion$/);
+    // Retour en arrière : la liste n'est pas reprise de la mémoire du navigateur.
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Cette page est introuvable" })).toBeVisible();
+    await expect(searchField(page)).toHaveCount(0);
     expect((await page.goto(ADMIN_PATH))?.status()).toBe(404);
+  },
+);
+
+test(
+  "accès expiré pendant l'usage : le lien de l'en-tête et la relecture mènent à l'écran du code",
+  { tag: "@pro-codes-paused" },
+  async ({ page, context, baseURL }) => {
+    await signInAsAdmin(context, baseURL, listServer());
+    await openList(page);
+    const cookie = (await context.cookies()).find(({ name }) => name.endsWith("session_token"))!;
+    const token = decodeURIComponent(cookie.value).split(".")[0]!;
+    runSql(
+      `UPDATE "Session" SET "adminVerifiedAt" = now() - interval '121 minutes' WHERE "token" = '${token}';`,
+    );
+    await page.getByRole("navigation").getByRole("link", { name: "Professionnels" }).click();
+    await expect(page).toHaveURL(new RegExp(`${ADMIN_CODE_PATH}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Saisissez votre code" })).toBeVisible();
+    await page.goto(ADMIN_PATH);
+    await expect(page).toHaveURL(new RegExp(`${ADMIN_CODE_PATH}$`));
   },
 );
 
