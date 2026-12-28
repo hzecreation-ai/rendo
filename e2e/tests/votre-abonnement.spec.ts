@@ -508,6 +508,135 @@ for (const [locale, project] of [
   );
 }
 
+/** Retire des plages de ce professionnel : toutes, ou celles d'un mode. */
+function removeSlots(slug: string, mode?: "VIDEO" | "IN_PERSON") {
+  runSql(
+    `DELETE FROM "WeeklyAvailability" WHERE "professionalId" = (SELECT "id" FROM "Professional" WHERE "slug" = '${slug}')` +
+      `${mode ? ` AND "mode" = '${mode}'` : ""};`,
+  );
+}
+
+for (const [locale, project] of [
+  ["fr", "chromium-phone"],
+  ["ar", "chromium-desktop"],
+] as const) {
+  test(
+    `${locale} : « Votre lien », un seul avertissement : arrêt d'abord, puis aucune plage, quelle que soit la formule (CA5)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const t = textOf(locale);
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
+      const closed = page.locator("main").getByText(TEXT[locale].linkClosed, { exact: true });
+      const noSlots = page.locator("main").getByText(t("proLink", "noSlots"), { exact: true });
+      const addSlots = page.getByRole("link", { name: t("proLink", "addSlots"), exact: true });
+      const expectOnly = async (label: string, expected: "bookingsClosed" | "noSlots") => {
+        await page.goto("/pro/lien");
+        await expect(page.getByRole("button", { name: t("proLink", "copy"), exact: true })).toBeVisible();
+        await expect(closed, label).toHaveCount(expected === "bookingsClosed" ? 1 : 0);
+        await expect(noSlots, label).toHaveCount(expected === "noSlots" ? 1 : 0);
+        await expect(addSlots, label).toHaveCount(expected === "noSlots" ? 1 : 0);
+      };
+
+      // Impayé puis suspendu à la main : le même avertissement, avec ou sans plage.
+      letTrialExpire(slug);
+      await expectOnly("impayé, avec plages", "bookingsClosed");
+      removeSlots(slug);
+      await expectOnly("impayé, sans plage", "bookingsClosed");
+      setAccountAge(slug, 5);
+      suspendProfessional(slug);
+      await expectOnly("suspendu à la main, sans plage", "bookingsClosed");
+      reactivateProfessional(slug);
+
+      // Réservations ouvertes, aucune plage : les indiquer, en essai, en grâce, sans visio et avec visio.
+      await expectOnly("essai", "noSlots");
+      setAccountAge(slug, 33);
+      await expectOnly("grâce", "noSlots");
+      payWithoutVideo(slug);
+      await expectOnly("sans visio", "noSlots");
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      runSql(
+        `UPDATE "SubscriptionEntry" SET "plan" = 'WITH_VIDEO' WHERE "professionalId" = ` +
+          `(SELECT "id" FROM "Professional" WHERE "slug" = '${slug}');`,
+      );
+      await expectOnly("avec visio", "noSlots");
+    },
+  );
+}
+
+for (const [locale, project] of [
+  ["fr", "chromium-phone"],
+  ["ar", "webkit-phone"],
+  ["fr", "chromium-desktop"],
+] as const) {
+  test(
+    `${locale}, ${project} : agenda vide : l'invitation à envoyer le lien disparaît seulement quand il ne sert à personne`,
+    allOn(project),
+    async ({ page, baseURL, isMobile }) => {
+      const t = textOf(locale);
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
+      const hint = page.getByText(t("proAgenda", "linkHint"), { exact: true });
+      const link = page.getByRole("link", { name: t("proAgenda", "openLink"), exact: true });
+      const filled = page.locator("main a.bg-primary, main button.bg-primary");
+      const expectInvitation = async (label: string, isInvited: boolean) => {
+        for (const view of ["day", "week", "month"]) {
+          await page.goto(`/pro?view=${view}`);
+          await expect(
+            page.getByRole("heading", { level: 3, name: t("proAgenda", "empty"), exact: true }),
+          ).toBeVisible();
+          await expect(hint, `${label}, ${view}`).toHaveCount(isInvited ? 1 : 0);
+          await expect(link).toHaveCount(1);
+          await expect(filled, `${label}, ${view}`).toHaveCount(isInvited ? 1 : 0);
+        }
+      };
+
+      await expectInvitation("essai", true);
+      setAccountAge(slug, 25);
+      await expectInvitation("échéance proche", true);
+      setAccountAge(slug, 33);
+      await expectInvitation("grâce", true);
+      setAccountAge(slug, 40);
+      await expectInvitation("impayé", false);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+      expect(await layoutProblems(page)).toEqual([]);
+      if (isMobile) {
+        // Un seul espace entre le bandeau et le sélecteur : pas de ligne vide pour le bouton du lien.
+        const box = (await banner(page).boundingBox())!;
+        const selector = (await page
+          .getByRole("link", { name: t("proAgenda", "view.day"), exact: true })
+          .boundingBox())!;
+        expect(selector.y - (box.y + box.height)).toBeLessThan(20);
+      }
+      setAccountAge(slug, 5);
+      suspendProfessional(slug);
+      await expectInvitation("suspendu à la main", false);
+
+      // Sans plage, la carte « Vous n'avez pas encore de créneaux » ne change pas, même suspendu.
+      removeSlots(slug);
+      await page.goto("/pro");
+      await expect(page.getByText(t("proAgenda", "noSlots.text"), { exact: true })).toBeVisible();
+      await expect(filled).toHaveText(t("proAgenda", "noSlots.action"));
+      await expect(link).toHaveCount(1);
+      reactivateProfessional(slug);
+    },
+  );
+}
+
+test(
+  "agenda vide, sans visio et des plages en visio seulement : pas d'invitation non plus",
+  allOn("chromium-phone"),
+  async ({ page, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    const hint = page.getByText(textOf("fr")("proAgenda", "linkHint"), { exact: true });
+    payWithoutVideo(slug);
+    await page.goto("/pro");
+    await expect(hint).toBeVisible();
+    removeSlots(slug, "IN_PERSON");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 3 })).toBeVisible();
+    await expect(hint).toHaveCount(0);
+  },
+);
+
 for (const locale of ["fr", "ar"] as const) {
   firstServerTest(
     `${locale} : abonnement pas ouvert : rien nulle part ; suspendu à la main : page et bandeau, sans date (CA6)`,
