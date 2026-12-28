@@ -106,7 +106,7 @@ async function readHistory(id: string, date: string) {
 
 describe("historique et journal comparés à un calcul à la main", () => {
   it("durée fausse annulée, bonne durée, deux suspensions levées, dont une le même jour", async () => {
-    const admin = forAdmin(db);
+    const admin = forAdminUpToDate(db);
     const id = await createPro("Compte A");
     const wrong = await pay(id, "2027-01-20", 12);
     await cancel(id, "2027-01-21", wrong.targetId);
@@ -291,7 +291,7 @@ describe("formule de la situation, comparée à un calcul à la main (CA10)", ()
   });
 
   it("suspendu à la main, avec et sans paiement ; en suppression ; avant l'ouverture", async () => {
-    const admin = forAdmin(db);
+    const admin = forAdminUpToDate(db);
     const paid = await createPro("Formule suspendu payé");
     await pay(paid, "2027-01-20", 1);
     await admin.suspend(on("2027-01-22"), paid, { reason: "Litige" });

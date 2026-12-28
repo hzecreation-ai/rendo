@@ -81,7 +81,7 @@ export interface TestEntry {
     note?: string;
   };
   extension?: { days: number; reason: string };
-  /** Visio activée : aucun écran ne la note encore. */
+  /** Visio activée. */
   videoReason?: string;
   voided?: { daysAgo: number; reason: string; effect: TestEffect };
 }

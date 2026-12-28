@@ -20,6 +20,8 @@ import {
   createTestProfessional,
   forAdminUpToDate,
   readShownPaymentEffect,
+  readShownReactivationEffect,
+  readShownSuspensionEffect,
   readShownVoidEffect,
   testAppointmentData,
   testPaymentData,
@@ -643,27 +645,34 @@ describe("double envoi et actions simultanées (CA5)", () => {
     });
   });
 
-  it("paiement et suspension simultanés : le paiement part de l'état montré, ou rien n'est noté", async () => {
+  it("paiement et suspension simultanés, préparés sur la même fiche : le premier arrivé passe, l'autre est refusé", async () => {
     for (let round = 0; round < 8; round += 1) {
       const id = await createPro();
       const now = on("2027-01-20");
       const input = payment();
       const shownEffect = await readShownPaymentEffect(db, now, id, input);
+      const suspensionEffect = await readShownSuspensionEffect(db, now, id);
       const [paid, suspended] = await Promise.allSettled([
         forAdmin(db).recordPayment(now, id, { ...input, shownEffect }),
-        admin.suspend(now, id, { reason: "Litige" }),
+        forAdmin(db).suspend(now, id, { reason: "Litige", shownEffect: suspensionEffect }),
       ]);
       const isPaid = paid.status === "fulfilled";
-      if (isPaid) expect(paid.value.before).toMatchObject({ state: "TRIAL", dueOn: day("2027-02-04") });
-      else expect(paid.reason).toMatchObject({ refusal: "SITUATION_CHANGED" });
-      expect(suspended).toMatchObject({
+      const [done, refused] = isPaid ? [paid, suspended] : [suspended, paid];
+      expect(done).toMatchObject({
         status: "fulfilled",
         value: {
-          before: { state: isPaid ? "ACTIVE" : "TRIAL" },
-          after: { state: "SUSPENDED_MANUALLY", dueOn: day(isPaid ? "2027-03-04" : "2027-02-04") },
+          before: { state: "TRIAL", dueOn: day("2027-02-04") },
+          after: isPaid
+            ? { state: "ACTIVE", dueOn: day("2027-03-04") }
+            : { state: "SUSPENDED_MANUALLY", dueOn: day("2027-02-04") },
         },
       });
-      expect(await countWritten(id)).toMatchObject({ entries: isPaid ? 1 : 0, actions: isPaid ? 2 : 1 });
+      expect(refused).toMatchObject({ status: "rejected", reason: { refusal: "SITUATION_CHANGED" } });
+      expect(await countWritten(id)).toMatchObject({
+        entries: isPaid ? 1 : 0,
+        suspensions: isPaid ? 0 : 1,
+        actions: 1,
+      });
     }
   });
 
@@ -817,6 +826,58 @@ describe("situation changée depuis l'aperçu (059-m, CA9)", () => {
     const voiding = { entryId, reason: "Erreur", shownEffect: await readShownVoidEffect(db, now, id) };
     await scope.voidLastEntry(now, id, voiding);
     await expectRefused(id, () => scope.voidLastEntry(now, id, voiding), "ALREADY_VOIDED");
+  });
+});
+
+describe("suspendre, réactiver, prolonger, activer la visio : même comparaison sous le verrou (059-n)", () => {
+  const scope = forAdmin(db);
+
+  it("suspendre : échéance changée depuis l'affichage", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const shownEffect = await readShownSuspensionEffect(db, now, id);
+    await admin.recordPayment(now, id, payment());
+    await expectRefused(
+      id,
+      () => scope.suspend(now, id, { reason: "Litige", shownEffect }),
+      "SITUATION_CHANGED",
+    );
+  });
+
+  it("réactiver : la grâce finit à minuit, heure du Maroc, entre l'affichage et l'envoi", async () => {
+    const id = await createPro();
+    await suspend(id, "2027-02-01");
+    const shownEffect = await readShownReactivationEffect(db, on("2027-02-11T23:59:59Z"), id);
+    await expectRefused(
+      id,
+      () => scope.reactivate(on("2027-02-12T00:00:00Z"), id, { shownEffect }),
+      "SITUATION_CHANGED",
+    );
+    const { after } = await scope.reactivate(on("2027-02-11T23:59:59.999Z"), id, { shownEffect });
+    expect(after.state).toBe("GRACE");
+  });
+
+  it("déjà faite, avec l'ancien effet : « déjà », pas « changée »", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    const suspending = { reason: "Litige", shownEffect: await readShownSuspensionEffect(db, now, id) };
+    await scope.suspend(now, id, suspending);
+    await expectRefused(id, () => scope.suspend(now, id, suspending), "ALREADY_SUSPENDED");
+    const lifting = { shownEffect: await readShownReactivationEffect(db, now, id) };
+    await scope.reactivate(now, id, lifting);
+    await expectRefused(id, () => scope.reactivate(now, id, lifting), "NOT_SUSPENDED");
+  });
+
+  it("prolonger et activer la visio : effet d'une autre situation", async () => {
+    const id = await createPro();
+    const now = on("2027-01-20");
+    await admin.recordPayment(now, id, payment({ plan: "WITHOUT_VIDEO" }));
+    for (const run of [
+      () => scope.grantExtension(now, id, { ...extension(), shownEffect: "autre" }),
+      () => scope.activateVideo(now, id, { ...activation(), shownEffect: "autre" }),
+    ]) {
+      await expectRefused(id, run, "SITUATION_CHANGED");
+    }
   });
 });
 

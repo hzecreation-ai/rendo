@@ -6,9 +6,12 @@ import path from "node:path";
 import {
   type SubscriptionMonths,
   type SubscriptionStatus,
+  getReactivationEffectKey,
   getShownEffectKey,
   previewExtension,
   previewPayment,
+  previewReactivation,
+  previewSuspension,
   previewVideoActivation,
   previewVoidLastEntry,
 } from "@rdv/domain";
@@ -19,6 +22,7 @@ import {
   type EntryToVoid,
   type NewExtension,
   type NewPayment,
+  type NewSuspension,
   type NewVideoActivation,
   forAdmin,
 } from "./admin-scope";
@@ -223,15 +227,42 @@ export async function readShownVoidEffect(
   );
 }
 
+/** Même chose pour une suspension à la main (ticket 059-n). */
+export async function readShownSuspensionEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+): Promise<string> {
+  return readShownEffect(forAdmin(db), context, professionalId, ({ facts }) =>
+    previewSuspension(facts, context.now),
+  );
+}
+
+/** Même chose pour une réactivation. */
+export async function readShownReactivationEffect(
+  db: DbClient,
+  context: AdminActionContext,
+  professionalId: string,
+): Promise<string> {
+  return readShownEffect(
+    forAdmin(db),
+    context,
+    professionalId,
+    ({ facts }) => previewReactivation(facts, context.now),
+    getReactivationEffectKey,
+  );
+}
+
 async function readShownEffect(
   scope: AdminScope,
   context: AdminActionContext,
   professionalId: string,
   preview: (record: AdminProfessionalRecord) => SubscriptionStatus | null,
+  toEffectKey: typeof getReactivationEffectKey = getShownEffectKey,
 ): Promise<string> {
   const record = await scope.findProfessional(professionalId, context);
   const after = record && preview(record);
-  return record && after ? getShownEffectKey(record.status, after) : "rien à montrer";
+  return record && after ? toEffectKey(record.status, after, context.now) : "rien à montrer";
 }
 
 /**
@@ -266,6 +297,13 @@ export function forAdminUpToDate(db: DbClient) {
         ...entry,
         shownEffect: await readShownVoidEffect(db, context, id),
       }),
+    suspend: async (context: AdminActionContext, id: string, suspension: Unshown<NewSuspension>) =>
+      scope.suspend(context, id, {
+        ...suspension,
+        shownEffect: await readShownSuspensionEffect(db, context, id),
+      }),
+    reactivate: async (context: AdminActionContext, id: string) =>
+      scope.reactivate(context, id, { shownEffect: await readShownReactivationEffect(db, context, id) }),
   };
 }
 

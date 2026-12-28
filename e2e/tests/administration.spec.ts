@@ -89,7 +89,8 @@ async function answerOf(
   const withoutAddress = (text: string) =>
     text
       .replace(/admin|zdmqn/g, "[1]")
-      .replace(/verificatio[nx]|journa[lx]|professionnel[sx]|paiemen[tx]|annule[rx]/g, "[2]");
+      .replace(/verificatio[nx]|journa[lx]|professionnel[sx]|paiemen[tx]|annule[rx]/g, "[2]")
+      .replace(/prolonge[rx]|suspendr[ex]|reactive[rx]|activer-la-visi[ox]/g, "[2]");
   return {
     status: response.status(),
     headers: response
@@ -134,15 +135,24 @@ for (const { title, tag, secretName } of [
       const record = recordPathOf(professional);
       const addresses = [
         ...HIDDEN_ADDRESSES,
-        // Et ses actions (ticket 059-m).
-        ...[record, `${record}/paiement`, `${record}/annuler?ligne=1`].map(
+        // Et ses actions (tickets 059-m et 059-n).
+        ...[
+          record,
+          `${record}/paiement`,
+          `${record}/annuler?ligne=1`,
+          `${record}/prolonger`,
+          `${record}/suspendre`,
+          `${record}/reactiver`,
+          `${record}/activer-la-visio`,
+        ].map(
           (path) =>
             [
               path,
               path
                 .replace("/admin/professionnels", "/zdmqn/professionnelx")
                 .replace("/paiement", "/paiemenx")
-                .replace("/annuler", "/annulex"),
+                .replace("/annuler", "/annulex")
+                .replace(/\/(prolonge|suspendr|reactive|activer-la-visi)[reo]$/, "/$1x"),
             ] as const,
         ),
       ];
