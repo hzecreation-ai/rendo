@@ -6,7 +6,7 @@
 
 - **Statut** : validé par le porteur le 2026-12-14 (« Je valide tout ») ; complété le 2026-12-14 après les décisions 19 et 20 (thèmes, page de présentation, dépôt public, confidentialité, corriger et supprimer, mode par plage horaire) : ces ajouts sont à valider avec le découpage (jalon 3). Complété le 2026-12-15 après la décision 33 (le professionnel peut aussi entrer par un code WhatsApp, ticket 040 ; ADR 005, complément), puis après les décisions 34 et 35 (e-mail et numéro, deux identifiants prouvés et uniques ; ADR 005, complément 2).
 - **Sources** : `CLAUDE.md` (périmètre en 7 points et précisions), `docs/decisions.md` (décisions 1 à 20), `docs/besoins.md` (validé le 2026-12-14), `docs/etude-marche.md`, `docs/revues/2026-12-14-ordre-des-etapes-po.md`, `research_notes/…/faisabilite_couts_regles.md` (chiffres du 2026-12-13, revérifiés ici quand ils servent).
-- **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires ; 007 thèmes du professionnel, identité du produit et page de présentation (proposé).
+- **ADR** : 001 technologie web et mobile ; 002 serveur, données, hébergement ; 003 visio ; 004 rappels WhatsApp ; 005 comptes et connexion ; 006 heures et fuseaux horaires ; 007 thèmes du professionnel, identité du produit et page de présentation (proposé) ; 008 agenda ; 009 site installable et notifications ; 010 administration et abonnement (proposé le 2026-12-28 : **les ajouts datés de ce jour ne sont pas encore validés par le porteur**).
 
 ---
 
@@ -36,7 +36,7 @@
 - **Français et arabe** dès le lancement (arabe de droite à gauche) ; saisies libres acceptant l'alphabet arabe et latin (darija). **Vouvoiement partout.**
 - **Accessibilité « courante »** : police très agrandie, clavier, lecteur d'écran sur les parcours principaux.
 - **Rappels et visio inclus dans l'abonnement**, jamais facturés au client ; **compter l'usage par professionnel** pour fixer un plafond après le pilote.
-- **Pas de paiement** dans l'appli ; pas d'annuaire ; pas de fonction propre à un métier.
+- **Pas de paiement** dans l'appli ; pas d'annuaire ; pas de fonction propre à un métier. *Précisé le 2026-12-28 (décision 57)* : rien n'est facturé au client ; l'abonnement du professionnel est encaissé hors de l'appli et noté à la main (ADR 010).
 - **Clients à l'étranger** (autre fuseau horaire).
 - **Données personnelles** : le moins possible ; chaque professionnel ne voit que ses clients ; formalité CNDP (loi 09-08).
 - **Multi site** (décision 19) : trois thèmes au choix du professionnel, appliqués à tout son espace et aux pages de ses clients ; pas de choix libre des couleurs ni des polices ; le produit a sa propre identité et une page de présentation ; la page du professionnel reste à `/{slug}`.
@@ -170,6 +170,18 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 | `PushSubscription` | id, userId, endpoint, p256dh, auth, createdAt | Notifications au professionnel. |
 | `ProcessedWebhook` | provider, externalId (unique), kind (par ex. `BUTTON_REPLY`, `STATUS`, `INBOUND_TEXT`, `LIVEKIT_EVENT` ; ajouté le 2026-12-14 pour compter les messages libres sans garder leur texte), receivedAt | Rend le traitement des webhooks idempotent (un même événement reçu deux fois n'est traité qu'une fois). *Corrigé le 2026-12-24 (BUG-031)* : pour WhatsApp, `externalId` est l'**empreinte** de l'identifiant de l'événement (statut compris) ; pour LiveKit, son UUID tel quel. Lignes des deux fournisseurs effacées **14 jours** après `receivedAt` par la purge quotidienne : Meta renvoie un événement pendant 7 jours au plus, le double laisse une marge. |
 
+**Administration et abonnement** (*proposé le 2026-12-28, décision 57, ADR 010*) :
+
+| Entité | Champs principaux | Règles |
+|---|---|---|
+| `SubscriptionPayment` | id, number (unique), professionalId?, amountCentimes (entier), currency (`MAD`), method (`CASH`, `BANK_TRANSFER`), billingPeriod (`MONTHLY`, `YEARLY`), receivedOn, periodStart, periodEnd (dates civiles, dernier jour compris), reference?, submissionKey (UUID unique), recordedAt, voidedAt?, voidReason? | Ni modifié ni effacé : une erreur s'annule (date et motif), puis on note un autre paiement. `professionalId` remis à vide, `reference` et `voidReason` effacés avec le compte. |
+| `AdminAction` | id, occurredAt, kind (liste fermée), actorUserId, professionalId?, paymentId? | Journal des actions, écrit dans la transaction de l'action ; ajout et lecture seulement ; aucun texte libre ni adresse. |
+| `SubscriptionNotice` | id, professionalId, kind, deadline, status, attempts, lastAttemptAt?, sentAt? | Relances par e-mail ; unique (professionalId, kind, deadline). |
+| `TwoFactor`, `User.twoFactorEnabled` (Better Auth) | tables du greffon « double vérification » | Second facteur de l'administrateur seulement. |
+| `Session.adminVerifiedAt?` | instant | Dernier second facteur réussi sur cette session. |
+
+Pas de table « abonnement » ni de colonne d'état : l'état se calcule (partie 6.1).
+
 **Identifiants de message WhatsApp** (*ajouté le 2026-12-24, BUG-031*) : un identifiant de Meta (`wamid.…`) contient un numéro de téléphone lisible en clair. `ProcessedWebhook`, `AuthCodeMessage` et `UsageEvent` (`WA_AUTH`) n'en gardent donc qu'une empreinte HMAC-SHA-256, calculée dans `@rdv/db` (`hashWhatsAppMessageId`) avec une clé tirée de `BETTER_AUTH_SECRET` et réservée à cet usage. **`Reminder.waMessageId` reste en clair** : la fiche `Client` du rendez-vous porte déjà le numéro et les deux s'effacent ensemble ; avec une empreinte, un changement de clé ferait perdre les réponses « J'annule » en attente.
 
 **Statuts d'un rendez-vous** : `BOOKED` (réservé) → `CONFIRMED` (le client a appuyé sur « Je confirme ») ; `BOOKED`/`CONFIRMED` → `CANCELLED` (par le client ou le professionnel) ; après l'heure de fin, un rendez-vous non annulé compte comme passé (`COMPLETED`, calculé, sans action du professionnel). `NO_SHOW` (rendez-vous manqué) est prévu dans le modèle mais **n'est pas utilisé en V1** : marquer une absence n'est pas dans le périmètre (partie 13.4). Transitions définies et testées dans `domain`.
@@ -184,6 +196,7 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 ### 5.4 Secrets
 - Variables d'environnement seulement : `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `LIVEKIT_URL/API_KEY/API_SECRET`, `VAPID_PUBLIC_KEY/PRIVATE_KEY`.
 - En local : `.env.local` (ignoré par Git). En ligne : variables de Render, saisies **par le porteur**. Dans le dépôt : `.env.example` sans aucune valeur.
+- *Proposé le 2026-12-28 (ADR 010)*, réglages saisis par le porteur : `ADMIN_EMAIL`, `ADMIN_SETUP_ALLOWED` (le temps de poser le second facteur), `SUBSCRIPTION_STARTS_ON` (ouverture de l'abonnement, sur le site et la tâche), `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_CENTIMES`, coordonnées de paiement. La tâche planifiée reçoit aussi les réglages d'e-mail.
 - Jamais de secret dans les journaux ; les numéros de téléphone sont masqués dans les journaux (`+2126••••12`).
 - **Dépôt public** (décision 20.1, ajouté le 2026-12-14) : avant le premier envoi, le tech-lead relit tout ce qui sera publié, **historique compris** (secrets, données personnelles, chemins du poste de travail, fichiers qui n'ont pas à être publics) et le porteur donne son accord (ticket 030). Ensuite : l'analyse des secrets de GitHub tourne d'office et gratuitement sur un dépôt public, sur tout l'historique [VÉRIFIÉ le 2026-12-14, [GitHub](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)] ; le blocage d'un envoi qui contient un secret (« push protection ») est à vérifier et activer au ticket 030 [NON VÉRIFIÉ]. Les données de démonstration sont fictives.
 
@@ -196,6 +209,8 @@ Toutes les heures sont des instants UTC (`timestamptz`) ; voir partie 6.2. Ident
 | Supprimer son compte de client | client (C7 « Mes rendez-vous ») | Suppression du `User` du client et de ses sessions ; `Client.userId` remis à vide sur toutes ses fiches. Les fiches et rendez-vous restent chez chaque professionnel, qui peut les supprimer (ligne 2). *Complété le 2026-12-15 (ticket 040)* : si ce `User` a aussi un espace professionnel, seul le lien avec les fiches est défait ; le `User` reste. À l'inverse, la suppression du compte professionnel efface aussi le compte client porté par le même numéro. |
 
 *Ajouté le 2026-12-15 (décision 34, R16 du PO)* : l'adresse et le numéro d'un compte supprimé sont **libérés** à l'effacement du `User` (tout de suite pour le client ; à la fin de l'effacement, une heure au plus, pour le professionnel : pendant cette heure, ils sont encore refusés comme « déjà utilisés ») ; une nouvelle inscription avec eux crée un compte neuf.
+
+*Proposé le 2026-12-28 (ADR 010)* : quand le compte d'un professionnel est effacé, ses paiements notés restent **sans lien avec lui** (numéro, montant, dates, moyen). Durée de conservation et identité du payeur : question ouverte pour le porteur et son comptable.
 
 ---
 
@@ -214,6 +229,9 @@ Toute la logique vit dans `packages/domain`, en fonctions pures testables sans b
 - **Compteurs d'usage** : messages WhatsApp envoyés et minutes de visio, par professionnel et par mois ; fonction `isOverMonthlyCap()` prévue mais **sans plafond** tant que le porteur ne l'a pas fixé.
 - **Corriger et supprimer** : règles de la partie 5.5 ; la suppression du compte d'un professionnel annule d'abord ses rendez-vous à venir (même effet qu'une annulation par le professionnel), puis tout est effacé.
 - **Thème** : le thème d'un professionnel ne change aucune règle métier ; il ne sert qu'à l'affichage (ADR 007).
+- **Abonnement** (*proposé le 2026-12-28, ADR 010*) : état **calculé à chaque lecture**, jamais enregistré. Dernier jour couvert = le plus tardif de la fin d'essai (30 jours après l'inscription ou après l'ouverture de l'abonnement) et de la fin des paiements non annulés. États : `NOT_OPEN`, `TRIAL`, `ACTIVE`, `GRACE` (7 jours), `SUSPENDED`. Jours civils à l'heure du Maroc. Il reste juste si la tâche planifiée ne tourne pas.
+- **Suspension** (*même date*) : refusée dans `bookAppointment` seulement, et répercutée sur les créneaux affichés. Rendez-vous pris, rappels, réponses, annulation, visio, liens et espace du professionnel ne lisent pas l'abonnement.
+- **Relances** (*même date*) : au plus une par passage et par professionnel, celle de l'état du jour ; envoyées après les rappels ; plafond quotidien, pour laisser passer les codes de connexion.
 
 ### 6.2 Heures et fuseaux horaires (détail : ADR 006)
 - **Fait nouveau** : décret n° 2.26.530 du 2026-06-25 (BO n° 7521) — le Maroc est revenu **définitivement à GMT (UTC+0) le 2026-09-20 à 2 h** ; la base de fuseaux horaires de référence (IANA, version 2026c et suivantes, dernière 2026f du 2026-10-27) ne prévoit plus aucun changement pour `Africa/Casablanca` [VÉRIFIÉ le 2026-12-14, [tz africa](https://raw.githubusercontent.com/eggert/tz/main/africa), [tz NEWS](https://raw.githubusercontent.com/eggert/tz/main/NEWS), [Le360](https://fr.le360.ma/societe/retour-definitif-a-lheure-gmt-dimanche-20-septembre-2026_ZI5T7JUP7VG7ZLP7KJVY3CGA3E/)]. La consigne « le Maroc change d'heure pendant le ramadan » ne vaut donc plus ; la conception reste prête pour un futur changement.
@@ -271,10 +289,23 @@ Les adresses du professionnel sont regroupées sous `/pro/…` (P1 : `/pro/conne
 | P9 Réglages (créneaux, langue, lien, notifications, **thème**, **votre compte**, **connexion par WhatsApp** (ticket 040-c : changer son numéro, par un code WhatsApp sur le nouveau ; « relier » n'a plus lieu d'être depuis la décision 34), confidentialité, déconnexion) | une action par sous-écran |
 | P10 Thème (ajouté le 2026-12-14) : les trois thèmes, chacun avec un aperçu de la page du client | **Enregistrer** le thème choisi |
 | P11 Votre compte (ajouté le 2026-12-14) : nom affiché et métier ; en bas, la suppression du compte | **Enregistrer** ; en secondaire : **Supprimer mon compte** (confirmation qui redit l'effet) |
+| P12 Mon abonnement (`/pro/reglages/abonnement`, *proposé le 2026-12-28, ADR 010*) : état, échéance, prix et comment payer ; caché tant que l'abonnement n'est pas ouvert ; dans l'appli Android, état et échéance seulement (règles de Google Play) | aucune (page d'information) |
+
+*Proposé le 2026-12-28 (ADR 010)* : pendant la grâce et la suspension, un bandeau dans l'espace mène à P12.
 
 P1 → P4 forment le parcours « prêt en deux minutes » (règle 1) ; le chronométrer fait partie de la recette. Le choix du thème n'est **pas** dans ce parcours : un nouveau compte reçoit le thème A, qu'il change quand il veut dans les Réglages (décision 19.2).
 
 **Notifications** au professionnel (nouveau rendez-vous, confirmation, annulation) : Web Push, gratuit ; sur Android via l'appli Play Store, sur iPhone seulement si le site est ajouté à l'écran d'accueil (iOS 16.4 ou plus) [VÉRIFIÉ le 2026-12-14, [WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)]. Interprétation de « le voit aussitôt » : à confirmer (question 8).
+
+### 7.3 Administration (proposé le 2026-12-28, ADR 010)
+Réservée au porteur, à l'identité du produit, sans lien depuis le site ; « introuvable » pour tous les autres. En français seulement (à confirmer par le PO). Vérifiée sur ordinateur et sur téléphone.
+
+| Écran | Adresse | Action principale |
+|---|---|---|
+| A1 Code de vérification (et mise en place du second facteur) | `/admin/verification` | **Valider** |
+| A2 Professionnels : nom, état, échéance, compteurs du mois ; recherche et filtre par état | `/admin` | **Ouvrir un professionnel** |
+| A3 Fiche d'un professionnel : coordonnées, état, paiements, compteurs par mois ; jamais un client ni un rendez-vous | `/admin/professionnels/{id}` | **Noter un paiement** ; en secondaire : **Annuler un paiement** (motif et confirmation) |
+| A4 Journal des actions | `/admin/journal` | aucune |
 
 ---
 
@@ -389,6 +420,10 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
   - *Ajouté le 2026-12-23 (BUG-026, décision de l'architecte dans la fiche)* : **cookie `rdv_google_origin`** : écran qui a lancé « Continuer avec Google », valeur `pro` ou `client` (liste fermée, jamais une adresse, aucune donnée personnelle), `Path=/api/auth/callback/google`, 1 h, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS. Posé par les actions de P1 et de C6 à chaque départ vers Google (le dernier départ gagne) ; lu seulement par la route de retour, et seulement quand Better Auth ne connaît plus l'écran de départ (ligne d'état consommée ou effacée, `state` absent) : C6 pour `client`, sinon P1. **Jamais effacé par la route de retour** : il expire seul après 1 h ou il est remplacé au départ suivant (un retour rejoué par « précédent » puis rechargement doit encore le trouver). Cité dans la page « confidentialité » (`privacy.section.cookies.6`).
   - **Codes WhatsApp** : limites communes à tous les écrans (par numéro 3 / 15 min et 10 / 24 h ; par adresse IP 10 / 15 min et ~~50~~ **15 / 24 h**, corrigé le 2026-12-19 au ticket 027-a : une seule adresse IP ne doit jamais pouvoir épuiser le plafond général) et **plafond général de 50 codes par 24 h** (`WA_AUTH_DAILY_CAP`), dont 10 vers des numéros non marocains, pour ne jamais prendre aux rappels la limite de Meta (partie 8.1). Ordre des contrôles : adresse IP, numéro, part « étranger », plafond général (une demande refusée ne consomme aucun compteur placé après). État d'envoi des codes gardé 24 h dans `AuthCodeMessage` (empreinte du numéro, jamais le numéro), pour signaler un numéro sans WhatsApp (ticket 027-f).
   - **Lignes `Verification` des codes WhatsApp** (2026-12-19, ADR 005, complément 3) : identifiant `phone-number-otp-<numéro>` enregistré sous une **empreinte HMAC** (option `verification.storeIdentifier` de Better Auth) ; le code reste en clair cinq minutes au plus, sans le numéro à côté.
+- *Proposé le 2026-12-28 (décision 57, ADR 010)* : **administration**.
+  - Un seul compte, désigné par le réglage `ADMIN_EMAIL` de l'hébergeur (jamais dans le dépôt) et reconnu par son adresse prouvée. Second facteur obligatoire : code d'une application d'authentification, avec codes de secours. Accès de 2 heures ; nouveau code avant une action qui écrit si le dernier date de plus de 15 minutes.
+  - Garde `requireAdmin` sur chaque page et chaque action ; 404 pour tous les autres ; limitation de débit propre ; journal `AdminAction`. Aucune prise d'identité d'un professionnel.
+  - **Quatrième exception au cloisonnement** : porte d'entrée `forAdmin(db)` de `@rdv/db`. Elle lit le professionnel, ses coordonnées, ses paiements, le journal et des **sommes** de `UsageEvent` par mois ; jamais `Client`, `Appointment`, `Reminder` ni `AccessLink`, et jamais `UsageEvent.refId`.
 - HTTPS partout, cookies `httpOnly`, `Secure`, `SameSite=Lax` ; en-têtes de sécurité (CSP).
 - Pas de secret dans le dépôt (partie 5.4) ; journaux sans données personnelles complètes.
 - Suppression : le professionnel peut supprimer un client (et ses rendez-vous) ; la suppression d'un compte professionnel supprime toutes ses données ; le client peut supprimer son compte. Règles détaillées en partie 5.5 (complété le 2026-12-14, décision 20.3).
@@ -422,6 +457,7 @@ Non comptés ici : support, comptabilité, encaissement de l'abonnement, appli i
 | Accessibilité | @axe-core/playwright ; essais police 200 % et clavier | pages C1 à C5, P1 à P8 | aucune violation « critique » ou « sérieuse » |
 | Performance | Lighthouse (mobile, réseau lent simulé) sur C1, dans les trois thèmes, et sur la page de présentation | page de réservation, page de présentation | JavaScript initial compressé ≤ 180 Ko pour C1 et ≤ 150 Ko pour la page de présentation (corps transférés des scripts, sans en-têtes ; 100 Ko jusqu'au 2026-12-15, intenable : le socle Next.js 16 + React 19 pèse 134,4 Ko ; ADR 007, complément 2) ; affichage principal ≤ 2,5 s ; **une seule famille de police téléchargée** (dans tous les thèmes et toutes les langues, depuis le 2026-12-15), **≤ 100 Ko de polices**, mesurés sur le corps des fichiers, sans en-têtes HTTP (confirmé le 2026-12-15 après les mesures du ticket 032-a ; ADR 007, complément du 2026-12-15) |
 | Thèmes (ajouté le 2026-12-14, ADR 007) | Vitest (jetons), Playwright (captures, réseau), axe | chaque jeu (A, B, C, produit) complet ; contrastes calculés automatiquement ; aucune couleur hors des fichiers de thème ; par écran : comportement testé dans le thème A, **6 captures** en matrice réduite (A-fr-téléphone, A-ar-ordinateur, B-ar-téléphone, B-fr-ordinateur, C-fr-téléphone, C-ar-ordinateur), axe dans les trois thèmes, police à 200 % dans A et dans le thème à la police la plus large | voir ADR 007, « Stratégie de test », et ce qu'elle ne couvre pas |
+| Administration et abonnement (proposé le 2026-12-28, ADR 010) | Vitest (domaine et PostgreSQL), Playwright | état jour par jour autour de chaque limite ; suspension qui ne touche que les nouvelles réservations ; `forAdmin` sans aucune donnée de client ni de rendez-vous (données témoins et requêtes émises) ; garde présente sur chaque page et action, 404 pour tous les autres ; relances sans doublon, reprise après une panne | tous verts avant de rendre la fonction visible |
 | Manuel | vrais téléphones | visio Android/Chrome et iPhone/Safari, rappel WhatsApp réel, aperçu du lien dans WhatsApp et Instagram, lecteur d'écran (TalkBack, VoiceOver) ; le porteur essaie dans le thème A (et le sien), les autres par les captures | protocole dans `docs/tests.md` |
 
 ---
@@ -486,6 +522,7 @@ Téléphone Android du porteur (Chrome, WhatsApp) : ouvrir l'adresse de recette 
 - Liste CNDP en vigueur des pays « à protection suffisante » : non relue.
 - Version de JDK attendue par Bubblewrap 1.28 : **levé** (tickets 006 et 025) : JDK 17 exactement, dans l'atelier Docker `apps/android/Dockerfile`.
 - *Ajoutés le 2026-12-14 (ADR 007)* : poids réel des polices des trois thèmes (et existence de versions « variables ») ; téléchargement d'une seule famille par page sans préchargement (à prouver par un test au ticket 032-a) ; rendu de l'arabe dans l'image d'aperçu du lien selon la police du thème (ticket 017) ; mise à jour de l'aperçu déjà partagé dans WhatsApp après un changement de thème (probablement non) ; blocage des envois contenant un secret sur GitHub (ticket 030).
+- *Ajoutés le 2026-12-28 (ADR 010)* : page « Mon abonnement » dans l'appli Android et règles de paiement de Google Play, à relire avant la publication et à vérifier sur appareil ([Google](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en)) ; durée de conservation des paiements d'un compte supprimé (comptable du porteur).
 
 ### 13.3 Précisions laissées au PO et au designer (sans nouvelle fonction)
 Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de réservation, textes exacts des modèles WhatsApp (fr, ar, vouvoiement), réponse aux messages libres envoyés au numéro WhatsApp, chiffres arabes ou occidentaux en arabe, ce que voit le client « avec compte » au-delà de la liste de ses rendez-vous.
@@ -496,12 +533,12 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - Synchronisation avec Google Agenda.
 - Enregistrement des visios.
 - Séances de groupe.
-- Paiement (exclu par le porteur).
+- Paiement du client au professionnel (exclu par le porteur).
 - Marquer un rendez-vous comme manqué (absence du client).
 - Rendez-vous ajouté à la main par le professionnel ; congés et jours bloqués.
 - Rappels envoyés depuis le propre numéro WhatsApp du professionnel.
 - Adresse du lieu pour les rendez-vous sur place.
-- Encaissement de l'abonnement et plafond mensuel d'usage (après le pilote).
+- ~~Encaissement de l'abonnement~~ : entré dans le périmètre le 2026-12-28 (décision 57), noté à la main (ADR 010). Restent à plus tard : **paiement en ligne par carte**, factures produites par l'appli, plusieurs offres, plusieurs administrateurs, plafond mensuel d'usage (après le pilote).
 - Appli iPhone sur l'App Store.
 - *Ajoutés le 2026-12-14 (décision 19, ADR 007)* : choix libre des couleurs et des polices par le professionnel ; logo ou photo téléversés ; plus de trois thèmes ; thème différent pour l'espace du professionnel et pour ses clients ; sous-domaine par professionnel ; nom de domaine propre au professionnel ; thème sombre (question du designer en attente).
 - *Ajouté le 2026-12-17 (décision 47)* : rôle « assistant » (secrétaire) qui gère les rendez-vous d'un professionnel avec son propre compte ; droits à définir ; à rouvrir après les entretiens de terrain.
@@ -523,3 +560,4 @@ Durée par défaut d'un rendez-vous, délai minimal pour réserver, horizon de r
 - 2026-12-16 — réponses aux questions de l'étape 5 (architecte). **Ce qui change** : 5.2 (langue du rendez-vous = `locale` du rappel `DAY_BEFORE`, aucune migration) ; interrupteur `REMINDERS_VISIBLE` étendu à P6 (S-046), défaut faux définitif, posé sur Render seulement avec `WHATSAPP_MODE=real` ; langue de C4 : cookie, puis langue du rendez-vous (passée par le relais `proxy.ts`), puis navigateur. Détail : tickets 018, 021, 021-c, 021-e. **Pourquoi** : ne jamais annoncer au professionnel un message qui ne part pas ; ouvrir C4 dans la langue du rappel lu par le client. Aucun choix du porteur modifié.
 - 2026-12-23 — BUG-026 (architecte). **Ce qui change** : 9.3 (cookie `rdv_google_origin`, jamais effacé par la route de retour). **Pourquoi** : un retour de Google dont Better Auth a perdu l'état renvoyait le client sur P1 au lieu de C6. Aucun choix du porteur modifié.
 - 2026-12-24 — BUG-031 (architecte). **Ce qui change** : 5.2 et 9.3 (empreinte des identifiants de message WhatsApp, purge de `ProcessedWebhook` à 14 jours, ligne `AuthCodeMessage` ajoutée au tableau). **Pourquoi** : ces identifiants contiennent un numéro et survivaient à la suppression du client. Aucune migration, aucun choix du porteur modifié.
+- 2026-12-28 — administration et abonnement, **proposé** (architecte). **Ce qui change** : ADR 010 ; 2, 5.2, 5.4, 5.5, 6.1, 7.2 (P12), 7.3 (A1 à A4), 9.3, 11, 13.2, 13.4. **Pourquoi** : décision 57 du porteur, qui fait entrer l'encaissement noté à la main dans le périmètre. À valider par le porteur avec le besoin et les maquettes, avant le code.
