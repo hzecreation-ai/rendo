@@ -234,6 +234,9 @@ Onglet **Environment** du service `rendo-recette`.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | **saisies par le porteur** (pas-à-pas : « Notifications au professionnel » ci-dessous). Absentes = pas de notifications : la ligne « Notifications » des Réglages n'apparaît pas et son écran répond « introuvable » ; le reste du site marche. Une paire mal collée (clés qui ne vont pas ensemble) : même chose, avec un avertissement au journal | ticket 024 |
 | `PUSH_MODE` | réglage public, sans secret : absente ou `real` = vrai envoi aux services de notification (exige les deux clés) ; `fake` = faux service, rien ne part (tests de bout en bout seulement, jamais en recette ni en production) ; toute autre valeur est refusée : pas de notifications, comme sans clés, et un avertissement `BAD_MODE` au journal (sans la valeur) ; le site marche (code : `createPushSetup`) | absente |
 | `ANDROID_CERT_SHA256` | **saisie par le porteur** : empreinte SHA-256 du certificat de sa clé de signature de l'appli Android (fichier `empreinte-sha256.txt` de l'artefact de `release.yml`), puis, au ticket 026, les **trois** empreintes de Google, séparées par des virgules : quatre au total dans `assetlinks.json` (`docs/play-store/pas-a-pas.md`, partie 3). Publique (pas un secret), mais propre à ses clés : jamais dans le dépôt. Servie par `/.well-known/assetlinks.json` ; absente ou mal écrite = 404 et un avertissement au journal (l'appli s'ouvre alors avec une barre d'adresse). Lue à chaque appel, sans refabrication du site : « Save and deploy » suffit (le site redémarre avec la nouvelle valeur) | ticket 025 |
+| `SUBSCRIPTION_STARTS_ON`, `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_CENTIMES`, `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` | **saisies par le porteur**, sur le site **et** sur la tâche planifiée, avec les mêmes valeurs (« Abonnement et administration » ci-dessous). Une seule absente ou illisible = abonnement fermé | ticket 059-z ; absentes avant |
+| `ADMIN_EMAIL` | **saisie par le porteur**, sur le site seulement : adresse e-mail du seul compte administrateur. Absente ou mal écrite = pas d'administration | ticket 059-z ; absente avant |
+| `ADMIN_SETUP_ALLOWED` | interrupteur public, sans secret, sur le site seulement : `true` (valeur exacte) = mise en place du second facteur permise. **À retirer aussitôt après usage** | le temps de l'opération ; absente sinon |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (clés d'**essai**), `ESSAI_ANDROID_SHA256` | **saisies par le porteur** pendant l'essai 006, **supprimées** à la fin (voir « Essai 006 ») | ticket 006 |
 
 Tant que le ticket de branchement d'un service n'est pas fait, aucune de ses variables n'existe et le site utilise le « faux » de ce service. Pour en ajouter une le moment venu : *Environment* > **« + Add Environment Variable »**, coller le nom exact du tableau, coller la valeur, **« Save, rebuild, and deploy »**. Les valeurs ne s'écrivent jamais dans le dépôt, un ticket, un message ou un journal. (Render ne demande les variables marquées `sync: false` dans `render.yaml` qu'à la création du Blueprint ; celles ajoutées plus tard se saisissent donc toujours dans cet onglet.)
@@ -244,6 +247,28 @@ Avec `SEARCH_INDEXING=1`, le site refuse de se construire ou de démarrer, et la
 - **Tâche planifiée** : `BETTER_AUTH_SECRET`, `WHATSAPP_MODE=real`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `VIDEO_VISIBLE=true` (`apps/jobs/src/job-environment.ts`).
 - **Marqueur oublié** (BUG-042) : sans `SEARCH_INDEXING=1`, le site refuse aussi de se construire et de démarrer si `SITE_URL` ou `BETTER_AUTH_URL` désigne le domaine du produit (avec ou sans `www`), ou si Render sert la branche `main` ; la tâche planifiée refuse dans ce second cas. L'erreur ne nomme que `SEARCH_INDEXING`. **Ne jamais poser ces deux adresses sur la recette.**
 - **Ailleurs** (poste, CI même lancée sur `main`, recette) : aucun refus ; un avertissement au journal quand un interrupteur est allumé alors que son service est en faux.
+
+### Abonnement et administration (ticket 059-c)
+**Quoi saisir, et où** : onglet *Environment* de chaque service (`rendo` et `rendo-jobs` en production). Les valeurs ne vont jamais dans le dépôt, un ticket, une capture ni un message.
+
+| Réglage | Forme attendue | Site | Tâche |
+|---|---|---|---|
+| `SUBSCRIPTION_STARTS_ON` | `AAAA-MM-JJ`, une vraie date, au calendrier marocain | oui | oui |
+| `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_CENTIMES` | prix en **centimes**, donc le prix en dirhams multiplié par 100 ; chiffres seulement, sans espace ni virgule | oui | oui |
+| `SUBSCRIPTION_INSTRUCTIONS_FR`, `SUBSCRIPTION_INSTRUCTIONS_AR` | texte non vide, sur plusieurs lignes si besoin | oui | oui |
+| `ADMIN_EMAIL` | adresse e-mail de ton compte | oui | non |
+| `ADMIN_SETUP_ALLOWED` | `true`, le temps de l'opération | oui | non |
+| `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL`, `SITE_URL` | comme sur le site ; servent aux e-mails d'abonnement envoyés par la tâche | déjà là | oui |
+
+- **Ordre** : prix et consignes d'abord, sur les deux services ; la date **en dernier**, après avoir relu le reste. L'abonnement s'ouvre à 0 h, heure du Maroc, le jour dit, si les cinq réglages sont lisibles.
+- **Ne jamais poser une date passée** : les essais seraient comptés depuis ce jour-là, et tous les comptes anciens pourraient être suspendus d'un coup. Choisir le jour même ou un jour à venir.
+- **Ne plus changer la date une fois passée** : elle déplacerait la fin des essais en cours. L'application ne peut pas l'empêcher.
+- **Une fois l'abonnement ouvert, ne vider ni abîmer aucun des cinq** : l'abonnement se refermerait (plus d'échéance ni de suspension pour impayé) jusqu'à la correction. Un prix ou des consignes se remplacent, sur les deux services à la suite.
+- **Valeur illisible** : le site et la tâche continuent, l'abonnement reste fermé et le journal nomme le réglage, jamais sa valeur.
+- **`ADMIN_SETUP_ALLOWED`** : à **supprimer** dès que le second facteur est en place, puis redéployer. Tant qu'il est posé, un avertissement revient au journal après chaque redémarrage du site.
+- **Production sans envoi réel d'e-mails sur la tâche** (`EMAIL_MODE` autre que `real`) : les rappels WhatsApp partent quand même ; seule la partie « e-mails d'abonnement » échoue (ticket 059-h).
+- **Consignes sur plusieurs lignes chez Render** (vérifié le 2026-12-28 dans sa documentation, pas essayé dans son écran) : les variables sur plusieurs lignes sont prises en charge (https://feedback.render.com/features/p/multiline-environment-variables, annonce de Render du 2022-10-12). Coller le texte tel quel dans le champ *Value*, **sans guillemets**. Les guillemets doubles autour du texte ne servent qu'avec *Import from .env* (https://render.com/docs/configure-environment-variables). Le bon affichage des lignes se contrôle au 059-z, sur un e-mail d'essai.
+- **Service déjà créé** : Render ignore un `sync: false` ajouté à un Blueprint existant (https://render.com/docs/blueprint-spec, relu le 2026-12-28). Rien ne change en recette tant que rien n'y est saisi à la main.
 
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
@@ -597,8 +622,10 @@ Render > **New > Blueprint** > le dépôt > *Branch* `main`, *Blueprint Path* `r
 | `PRIVACY_CONTROLLER_NAME`, `CONTACT_EMAIL` | tes informations publiques |
 | `CNDP_RECEIPT` | quand tu l'as |
 | `ANDROID_CERT_SHA256` | 4.9 |
+| `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL` sur la tâche `rendo-jobs` | mêmes valeurs que sur le site |
+| `SUBSCRIPTION_…` (site et tâche), `ADMIN_EMAIL`, `ADMIN_SETUP_ALLOWED` | **à laisser vides ce jour-là** : ticket 059-z |
 
-**`CNDP_RECEIPT` et `ANDROID_CERT_SHA256` peuvent manquer ce jour-là** : laisse-les vides, le site l'accepte. Que l'écran de Render l'accepte aussi n'est pas documenté **[non vérifié]**. S'il refuse, saisis un tiret (`-`) dans ces deux champs seulement : le site l'écarte (ligne du récépissé masquée, appli Android pas encore reconnue, avertissement au journal). Après la création, supprime ces deux réglages dans *Environment*, ou remplace-les par la vraie valeur. Jamais de tiret dans les autres champs.
+**`CNDP_RECEIPT`, `ANDROID_CERT_SHA256`, les `SUBSCRIPTION_…` et les `ADMIN_…` peuvent manquer ce jour-là** : laisse-les vides, le site l'accepte. Que l'écran de Render l'accepte aussi n'est pas documenté **[non vérifié]**. S'il refuse, saisis un tiret (`-`) dans ces champs seulement : le site l'écarte (ligne du récépissé masquée, appli Android pas encore reconnue, abonnement et administration fermés, avertissement au journal). Après la création, supprime ces réglages dans *Environment*, ou remplace-les par la vraie valeur ; **un tiret oublié dans les consignes de paiement compterait comme un texte**. Jamais de tiret dans les autres champs.
 
 `BETTER_AUTH_SECRET` n'est pas demandée : Render la tire au hasard. Si tu la remplaces un jour à la main, 32 caractères au moins, sinon le site refuse de démarrer.
 

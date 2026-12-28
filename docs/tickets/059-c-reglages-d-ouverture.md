@@ -1,6 +1,6 @@
 # Ticket 059-c — Réglages d'ouverture de l'abonnement et de l'administration
 
-- **Statut** : en cours
+- **Statut** : en revue
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -12,14 +12,14 @@
 Le site et la tâche savent, par la même fonction, si l'abonnement est ouvert et, sinon, ce qui manque.
 
 ## Critères d'acceptation
-- [ ] CA1 : `readSubscriptionSettings(environnement, aujourd'hui)` rend : ouvert, avec date, prix et consignes ; ou pas ouvert, avec la liste des réglages manquants ou illisibles. Date future : pas ouvert, rien ne manque.
-- [ ] CA2 : les cinq réglages sont `SUBSCRIPTION_STARTS_ON` (`AAAA-MM-JJ`, date réelle), `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES` et `SUBSCRIPTION_YEARLY_PRICE_CENTIMES` (entiers positifs), `SUBSCRIPTION_INSTRUCTIONS_FR` et `_AR` (non vides).
-- [ ] CA3 : une valeur illisible n'arrête ni le site ni la tâche. Elle est nommée au journal, **sans sa valeur**.
-- [ ] CA4 : `readAdminSettings` : adresse de l'administrateur (`ADMIN_EMAIL`, comparée sans majuscules ni espaces autour, ou `null`) et mise en place permise (`ADMIN_SETUP_ALLOWED` égal à `true`). Avertissement au journal tant que la mise en place est permise.
-- [ ] CA5 : production, abonnement ouvert et `EMAIL_MODE` différent de `real` pour la tâche : les rappels WhatsApp partent quand même ; la partie « e-mails d'abonnement » échouera de façon visible (059-h).
-- [ ] CA6 : les réglages sont déclarés dans `render.production.yaml` (site et tâche) et `render.yaml`, en `sync: false`, et dans `.env.example`, sans valeur. La tâche reçoit aussi `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL` et `SITE_URL`.
-- [ ] CA7 : `docs/deploiement.md` dit : quoi saisir, sur quels services ; ne plus changer la date une fois passée ; ne jamais la poser dans le passé ; retirer `ADMIN_SETUP_ALLOWED` après usage. Saisie de consignes sur plusieurs lignes chez Render vérifiée dans sa documentation, avec la date.
-- [ ] CA8 : aucun réglage posé : comportement du site et de la tâche inchangé ; `pnpm check` vert.
+- [x] CA1 : `readSubscriptionSettings(environnement, aujourd'hui)` rend : ouvert, avec date, prix et consignes ; ou pas ouvert, avec la liste des réglages manquants ou illisibles. Date future : pas ouvert, rien ne manque.
+- [x] CA2 : les cinq réglages sont `SUBSCRIPTION_STARTS_ON` (`AAAA-MM-JJ`, date réelle), `SUBSCRIPTION_MONTHLY_PRICE_CENTIMES` et `SUBSCRIPTION_YEARLY_PRICE_CENTIMES` (entiers positifs), `SUBSCRIPTION_INSTRUCTIONS_FR` et `_AR` (non vides).
+- [x] CA3 : une valeur illisible n'arrête ni le site ni la tâche. Elle est nommée au journal, **sans sa valeur**.
+- [x] CA4 : `readAdminSettings` : adresse de l'administrateur (`ADMIN_EMAIL`, comparée sans majuscules ni espaces autour, ou `null`) et mise en place permise (`ADMIN_SETUP_ALLOWED` égal à `true`). Avertissement au journal tant que la mise en place est permise.
+- [x] CA5 : production, abonnement ouvert et `EMAIL_MODE` différent de `real` pour la tâche : les rappels WhatsApp partent quand même ; la partie « e-mails d'abonnement » échouera de façon visible (059-h).
+- [ ] CA6 (**reste `.env.example`**, voir « Réalisation ») : les réglages sont déclarés dans `render.production.yaml` (site et tâche) et `render.yaml`, en `sync: false`, et dans `.env.example`, sans valeur. La tâche reçoit aussi `EMAIL_MODE`, `EMAIL_FROM`, `RESEND_API_KEY`, `CONTACT_EMAIL` et `SITE_URL`.
+- [x] CA7 : `docs/deploiement.md` dit : quoi saisir, sur quels services ; ne plus changer la date une fois passée ; ne jamais la poser dans le passé ; retirer `ADMIN_SETUP_ALLOWED` après usage. Saisie de consignes sur plusieurs lignes chez Render vérifiée dans sa documentation, avec la date.
+- [x] CA8 : aucun réglage posé : comportement du site et de la tâche inchangé ; `pnpm check` vert.
 
 ## Fichiers concernés
 - Nouveau : `packages/domain/src/subscription/subscription-settings.ts` et son test (reçoit des chaînes, ne lit pas l'environnement) ; `packages/domain/src/index.ts`
@@ -51,3 +51,35 @@ Aucune.
 
 ## Décisions
 - 2026-12-28, architecte : une valeur illisible ferme l'abonnement au lieu d'arrêter le site. Une faute de frappe ne doit ni suspendre un professionnel ni couper le service.
+
+## Réalisation (2026-12-28)
+**Fait**
+- `readSubscriptionSettings` (`@rdv/domain`) : lecture unique des cinq réglages. Chaque problème est nommé `MISSING` (absent ou vide) ou `UNREADABLE`, sans valeur. Espaces autour ignorés ; dates admises de 2020 à 2099 (`parseAgendaDate`, réutilisée).
+- `readSubscriptionConfig`, sur le site et dans la tâche : appelle cette fonction avec le jour du Maroc et écrit au journal chaque réglage illisible, une fois par processus. Un réglage seulement absent n'écrit rien.
+- `readAdminSettings` et `isAdminEmail` (site). Une adresse mal écrite vaut `null` et se voit au journal, par le nom du réglage.
+- Réglages déclarés dans les deux fichiers Render, tests des plans mis à jour, `docs/deploiement.md` (« Abonnement et administration »).
+
+**Reste pour CA6 : `.env.example`, à poser par le porteur** (fichier hors des droits de l'agent). Lignes à ajouter :
+
+```
+# Abonnement (ticket 059-c ; docs/deploiement.md, « Abonnement et administration »). Un seul absent = pas ouvert.
+SUBSCRIPTION_STARTS_ON=
+SUBSCRIPTION_MONTHLY_PRICE_CENTIMES=
+SUBSCRIPTION_YEARLY_PRICE_CENTIMES=
+SUBSCRIPTION_INSTRUCTIONS_FR=
+SUBSCRIPTION_INSTRUCTIONS_AR=
+# Administration (ticket 059-c). Absente = pas d'administration.
+ADMIN_EMAIL=
+# `true` le temps de la mise en place du second facteur, puis à retirer.
+ADMIN_SETUP_ALLOWED=
+```
+
+**Comment tester** : `pnpm --filter @rdv/domain test`, `pnpm --filter @rdv/web test admin-config`, `pnpm --filter @rdv/jobs test subscription-config`, `pnpm exec vitest run` (plans Render).
+Résultat de `pnpm check` : vert, 3 299 tests. Pas d'e2e : rien n'est visible.
+
+**Points d'attention pour la revue**
+- Rien n'appelle encore ces fonctions : les avertissements au journal n'apparaîtront qu'avec les 059-e, 059-g et 059-h.
+- `ADMIN_EMAIL` et `ADMIN_SETUP_ALLOWED` sont déclarés sur le site seulement : la tâche n'en a pas l'usage.
+- Tâche de production : `EMAIL_MODE` et `SITE_URL` sont écrits en clair, comme sur le site ; le reste est en `sync: false`. En recette, le bloc de la tâche est toujours en commentaire : les réglages y sont ajoutés en commentaire.
+- CA5 : `assertJobEnvironment` ne contrôle pas `EMAIL_MODE`, un test le fixe. L'échec visible des e-mails est à écrire au 059-h (CA9).
+- Consignes sur plusieurs lignes : prises en charge d'après Render ; **pas essayé dans son écran**, à contrôler au 059-z.
