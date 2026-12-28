@@ -1,6 +1,6 @@
 # Ticket 059-a — Règle de l'abonnement : échéance, état, réservations ouvertes
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, à fusionner (après la recette PO)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -72,3 +72,46 @@ Faite le 2026-12-28. Aucun écart entre l'ADR 010 et le besoin 10.3 : le calcul 
 - Date d'ouverture à venir : `NOT_OPEN`, comme si elle n'était pas réglée.
 - Avant l'ouverture, une suspension à la main ou une suppression l'emporte, avec une échéance `null`.
 - Les refus selon l'état (prolonger pendant une suspension à la main, noter avant l'ouverture…) ne sont pas ici : ils sont au 059-f (CA4). Les aperçus ne refusent rien.
+
+## Revue + QA (28/12/2026)
+
+**Verdict : vert.** La règle donne les dates du besoin ; aucune erreur de date trouvée. Un défaut de prudence corrigé dans la passe.
+
+### Suite complète
+- `pnpm --filter @rdv/domain test` : 653 tests, 0 échec (650 avant la revue).
+- `pnpm check` : vert, 3 344 tests, 0 échec. `pnpm test:e2e` non lancé : aucun écran ne lit encore cette règle.
+
+### Critères d'acceptation
+- CA1, CA2 : ✅ tests et sonde indépendante (ci-dessous).
+- CA3 : ✅ les 14 exemples recalculés depuis le besoin, hors des tests du développeur : 14 justes.
+- CA4 : ✅ bornes à 0 h 00 et 23 h 59 min 59,999 s, chaque jour de la sonde.
+- CA5, CA6 : ✅ tests et sonde.
+- CA7 : ✅ les aperçus rendent l'état constaté une fois la ligne notée.
+- CA8, CA9 : ✅ tests et lecture.
+- CA10 : ✅ `pnpm check` vert, règle de lint comprise.
+
+### Sonde indépendante (hors du dépôt)
+Calendrier écrit à la main, sans `Date`, avancé jour par jour ; une annulation y revient à la valeur d'avant au lieu de rejouer les lignes. Sur le code final : 1 000 suites au hasard, 452 492 jours et 4 000 aperçus comparés, **0 écart**. Passages couverts : reçu le 7e jour (210) et le 8e (110), reçu à temps et noté tard (209), échéance un 29 février (109), jour absent du mois (255), annulation (687), paiement pendant une suspension à la main (603), réactivation (202). Décalage du Maroc nul chaque jour du 21/09/2026 à fin 2039 (Node 24.24.0, fuseaux 2026e).
+
+### Revue de code
+Bloquant : (aucun). Important : (aucun qui reste).
+
+Mineur, sans correction demandée :
+- `subscription-status.ts`, `applyEntry` — un nombre de jours illisible (`NaN`) donnerait « suspendu pour impayé ». Les contraintes de la base (059-b) et `isExtensionDaysValid` (059-f) doivent l'empêcher : à vérifier dans ces deux tickets.
+- Un instant illisible (maintenant, création du profil, ligne notée) lève une `RangeError`. Acceptable : ces valeurs viennent de la base ou du serveur.
+- Le jour au Maroc dépend des fuseaux livrés avec Node.js. Avec une version aux données antérieures au retour à GMT, les limites tomberaient une heure à côté ; les tests de 23 h 59 deviendraient rouges.
+
+### Petites corrections faites par la QA (commit séparé)
+- `getSubscriptionStatus` : une date d'ouverture illisible (`NaN`) donnait « suspendu pour impayé », donc fermait les réservations de tous. Elle vaut maintenant « pas ouvert », comme le demande l'ADR 010, partie 7. Le 059-c doit quand même la refuser à la lecture.
+
+### Tests ajoutés par la QA
+- Date d'ouverture illisible (rouge avant la correction).
+- Paiement reçu en février et noté en mars, après la grâce.
+- Prolongation annulée : le jour de référence d'avant revient (US-A5, CA2).
+- Prolongation d'un compte impayé qui a déjà payé : actif, pas en essai.
+
+### Contre-épreuves
+Dix mutations, toutes annulées. Neuf font échouer au moins un test : 7e jour refusé, date notée à la place de la date reçue, jour de référence perdu, jour de référence gardé après la grâce, échéance non comprise, fuseau de Paris, ouverture décalée d'un jour, prolongation comptée d'aujourd'hui pendant la grâce, première ligne annulable au lieu de la dernière. La dixième (mois compté depuis la réception après la grâce) **passait inaperçue** : le test « reçu en février, noté en mars » la fait maintenant échouer.
+
+### Non vérifié
+- Lecture en base (059-b), lecture des réglages (059-c), refus selon l'état (059-f) : hors de ce ticket.
