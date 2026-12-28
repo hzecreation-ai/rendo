@@ -1,6 +1,6 @@
 # Ticket 059-i — La page du client quand les réservations sont fermées
 
-- **Statut** : revue + QA verte ; captures (CA8) et recette PO à faire
+- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA8) à valider par le porteur
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : 059-e ; maquette validée (`docs/design/maquettes/`)
@@ -145,3 +145,6 @@ Quatre mutations, site reconstruit à chaque fois, toutes annulées, `git diff` 
 
 ### Non vérifié
 Appareil réel, navigateur de WhatsApp, lecteur d'écran ; arabe non relu par une personne de langue maternelle.
+
+## Recette PO
+2026-12-28, PO : **accepté**, sur dossier (six captures : trois thèmes, français et arabe, téléphone et ordinateur). Textes conformes à l'avis, mot pour mot ; la page dit ce qui n'est pas possible et ce qui ne change pas, sans raison ni mention d'abonnement ; l'erreur dit que la réservation n'a pas été enregistrée. Aucune correction. Restent l'essai sur téléphone et la relecture de l'arabe par une personne de langue maternelle.
