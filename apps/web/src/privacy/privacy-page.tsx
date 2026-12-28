@@ -8,6 +8,7 @@ import { BackIcon, CheckIcon, MailIcon } from "../components/ui/icons";
 import { isolateLatin } from "../components/ui/isolated-latin";
 import { ACCOUNT_DELETION_PATHS, LANDING_PATHS, isSearchIndexingEnabled, siteOrigin } from "../seo/site";
 import { readPrivacySettings } from "../server/privacy-settings";
+import { readSubscriptionConfig } from "../server/subscription-config";
 import { privacyPathFromSettings, privacyPathOf } from "./privacy-links";
 import { type PrivacyVariants, privacyVariants } from "./privacy-recipients";
 import { PrivacyToc, type PrivacyTocItem } from "./privacy-toc";
@@ -81,6 +82,8 @@ export async function privacyMetadata(locale: AppLocale): Promise<Metadata> {
  * session, partagée par `/confidentialite` (français) et `/ar/confidentialite` (arabe), qui ont les mises en page
  * racines de la page de présentation.
  *
+ * Ticket 059-o : lignes de l'abonnement dès que ses sept réglages sont complets, même avant la date d'ouverture.
+ *
  * Rendue à chaque requête : le nom du responsable, l'adresse de contact et le récépissé de la CNDP sont des
  * réglages du site (`privacy-settings.ts`), jamais écrits dans le dépôt ; une valeur absente omet sa ligne.
  * Aucune action principale (page à lire, architecture 7.0) : uniquement des liens.
@@ -105,8 +108,8 @@ export async function PrivacyPage({
   const otherLocale: AppLocale = isArabic ? "fr" : "ar";
   const settings = readPrivacySettings();
   // Tickets 027-g (CA10) et 027-x (CA8, CA9, CA12) : lignes du compte client et variantes, selon les interrupteurs.
-  const variants = privacyVariants(process.env);
-  const { hasClientAccount } = variants;
+  const variants = privacyVariants(process.env, readSubscriptionConfig());
+  const { hasClientAccount, hasSubscription } = variants;
   const text = (value: string) => isolateLatin(value, isArabic);
 
   const tocItems: PrivacyTocItem[] = (Object.keys(SECTION_IDS) as SectionKey[]).map((key) => ({
@@ -243,7 +246,14 @@ export async function PrivacyPage({
               <p className="text-text-muted">{t("section.data.client.required")}</p>
             </SubPart>
             <SubPart title={t("section.data.pro.title")}>
-              <Bullets items={LIST_ITEMS.proData.map((n) => text(t(`section.data.pro.${n}`)))} />
+              <Bullets
+                items={[
+                  ...LIST_ITEMS.proData.map((n) => text(t(`section.data.pro.${n}`))),
+                  ...(hasSubscription
+                    ? [text(t("section.data.pro.subscription")), text(t("section.data.pro.admin"))]
+                    : []),
+                ]}
+              />
               <p className="text-text-muted">{t("section.data.pro.required")}</p>
             </SubPart>
             <SubPart title={t("section.data.never.title")}>
@@ -252,7 +262,12 @@ export async function PrivacyPage({
           </Section>
 
           <Section id={SECTION_IDS.purposes} title={t("section.purposes.title")}>
-            <Bullets items={LIST_ITEMS.purposes.map((n) => text(t(`section.purposes.${n}`)))} />
+            <Bullets
+              items={[
+                ...LIST_ITEMS.purposes.map((n) => text(t(`section.purposes.${n}`))),
+                ...(hasSubscription ? [text(t("section.purposes.subscription"))] : []),
+              ]}
+            />
           </Section>
 
           <Section id={SECTION_IDS.recipients} title={t("section.recipients.title")}>
@@ -278,10 +293,14 @@ export async function PrivacyPage({
               items={LIST_ITEMS.retention.flatMap((n) => {
                 const key = n === "4" ? variants.loginCodesRetentionKey : n;
                 const line = text(t(`section.retention.${key}`, { duration: tCommon("hostBackupDuration") }));
-                // Le compte du client vient juste après celui du professionnel (fiche 027-c, recette PO, section 4).
-                return n === "2" && hasClientAccount
-                  ? [line, text(t("section.retention.clientAccount"))]
-                  : [line];
+                if (n !== "2") return [line];
+                // Le compte du client vient après celui du professionnel (fiche 027-c, recette PO, section 4). Entre les
+                // deux, les paiements gardés : ils précisent « Tout est alors effacé » (ticket 059-o).
+                return [
+                  line,
+                  ...(hasSubscription ? [text(t("section.retention.subscription"))] : []),
+                  ...(hasClientAccount ? [text(t("section.retention.clientAccount"))] : []),
+                ];
               })}
             />
           </Section>
@@ -363,7 +382,7 @@ function Recipients({
 }: {
   t: PrivacyTranslator;
   text: (value: string) => ReactNode;
-  /** Textes de Meta, Resend et Google selon les interrupteurs (tickets 027-g et 027-x). */
+  /** Textes de Meta, Resend et Google selon les interrupteurs et l'abonnement (tickets 027-g, 027-x et 059-o). */
   variants: PrivacyVariants;
 }) {
   const dataOf = (recipient: (typeof RECIPIENTS)[number]) => {

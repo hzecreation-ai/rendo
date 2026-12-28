@@ -3,6 +3,7 @@ import {
   MAX_SUBSCRIPTION_AMOUNT_CENTIMES,
   SUBSCRIPTION_SETTING_NAMES,
   type SubscriptionSettingName,
+  areSubscriptionSettingsComplete,
   readSubscriptionSettings,
 } from "./subscription-settings";
 
@@ -39,6 +40,18 @@ const unreadablePrices = [
   "2147483648",
   "9".repeat(20),
 ];
+
+describe("areSubscriptionSettingsComplete (ticket 059-o)", () => {
+  it("complets dès la veille de l'ouverture, incomplets dès qu'un réglage manque", () => {
+    for (const today of [Date.UTC(2027, 1, 3), openingDay]) {
+      expect(areSubscriptionSettingsComplete(readSubscriptionSettings(complete, today))).toBe(true);
+      for (const setting of SUBSCRIPTION_SETTING_NAMES) {
+        const settings = readSubscriptionSettings({ ...complete, [setting]: "" }, today);
+        expect(areSubscriptionSettingsComplete(settings), setting).toBe(false);
+      }
+    }
+  });
+});
 
 describe("readSubscriptionSettings", () => {
   it("réglages complets, jour de l'ouverture : ouvert, avec date, prix et consignes", () => {

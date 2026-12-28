@@ -28,6 +28,7 @@ const TEXT = {
     h1: "Confidentialité",
     updatedAt: "Mise à jour le 25 décembre 2026.",
     clientData: "Si vous prenez rendez-vous",
+    proData: "Si vous êtes professionnel",
     h2: [
       "En bref",
       "Sur cette page",
@@ -60,6 +61,7 @@ const TEXT = {
     h1: "الخصوصية",
     updatedAt: "آخر تحديث: 25 دجنبر 2026.",
     clientData: "إذا كنتم تحجزون موعدًا",
+    proData: "إذا كنتم مهنيين",
     h2: [
       "باختصار",
       "في هذه الصفحة",
@@ -131,6 +133,14 @@ for (const locale of LOCALES) {
     const clientData = page.getByRole("heading", { name: text.clientData }).locator("xpath=..");
     await expect(clientData.getByRole("listitem")).toHaveCount(4);
     await expect(page.locator("main")).not.toContainText(/fuseau|المنطقة الزمنية/i);
+
+    // Ticket 059-o, CA4 : abonnement pas réglé, aucune de ses lignes.
+    const itemsUnder = (heading: string) =>
+      page.getByRole("heading", { name: heading, exact: true }).locator("xpath=..").getByRole("listitem");
+    await expect(itemsUnder(text.proData)).toHaveCount(5);
+    await expect(itemsUnder(text.h2[4])).toHaveCount(7);
+    await expect(itemsUnder(text.h2[6])).toHaveCount(6);
+    await expect(page.locator("main")).not.toContainText(/abonnement|اشتراك/i);
 
     // Réglages du site : nom et contact fictifs ; aucun récépissé, donc aucune ligne CNDP.
     await expect(page.locator("[data-privacy-controller]")).toHaveText(text.editor);

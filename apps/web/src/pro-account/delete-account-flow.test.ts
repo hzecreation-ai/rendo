@@ -15,7 +15,7 @@ const inMinutes = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000
 describe("encadré « Supprimer votre compte ? » (ticket 036, maquette P11 CA 8)", () => {
   it("aucun rendez-vous à venir : noUpcoming, pas de ligne de messages", () => {
     expect(
-      deleteConfirmLines({ upcomingCount: 0, nextUpcomingStartsAt: null, clientCount: 0 }, NOW, true),
+      deleteConfirmLines({ upcomingCount: 0, nextUpcomingStartsAt: null, clientCount: 0 }, NOW, true, null),
     ).toEqual([{ key: "noUpcoming" }, { key: "erase", n: 0 }, { key: "final" }]);
   });
 
@@ -25,6 +25,7 @@ describe("encadré « Supprimer votre compte ? » (ticket 036, maquette P11 CA 8
         { upcomingCount: 3, nextUpcomingStartsAt: inMinutes(180), clientCount: 12 },
         NOW,
         true,
+        null,
       ),
     ).toEqual([{ key: "upcoming", n: 3 }, { key: "message" }, { key: "erase", n: 12 }, { key: "final" }]);
   });
@@ -35,6 +36,7 @@ describe("encadré « Supprimer votre compte ? » (ticket 036, maquette P11 CA 8
         { upcomingCount: 1, nextUpcomingStartsAt: inMinutes(180), clientCount: 1 },
         NOW,
         false,
+        null,
       ),
     ).toEqual([{ key: "upcoming", n: 1 }, { key: "noMessage" }, { key: "erase", n: 1 }, { key: "final" }]);
   });
@@ -45,6 +47,7 @@ describe("encadré « Supprimer votre compte ? » (ticket 036, maquette P11 CA 8
         { upcomingCount: 50, nextUpcomingStartsAt: inMinutes(5), clientCount: 50 },
         NOW,
         true,
+        null,
       ),
     ).toEqual([
       { key: "upcoming", n: 50 },
@@ -58,9 +61,33 @@ describe("encadré « Supprimer votre compte ? » (ticket 036, maquette P11 CA 8
         { upcomingCount: 2, nextUpcomingStartsAt: inMinutes(59), clientCount: 2 },
         NOW,
         true,
+        null,
       )[1],
     ).toEqual({ key: "soon", n: 2, startsAt: inMinutes(59) });
   });
+});
+
+describe("ligne de l'abonnement (ticket 059-o, CA2)", () => {
+  const SUMMARY = { upcomingCount: 0, nextUpcomingStartsAt: null, clientCount: 0 };
+  const dueOn = Date.parse("2028-02-04");
+
+  it("actif : son échéance, juste avant « définitive »", () => {
+    expect(deleteConfirmLines(SUMMARY, NOW, true, { state: "ACTIVE", dueOn })).toEqual([
+      { key: "noUpcoming" },
+      { key: "erase", n: 0 },
+      { key: "subscription", dueOn },
+      { key: "final" },
+    ]);
+  });
+
+  it.each(["NOT_OPEN", "TRIAL", "GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY", "DELETING"] as const)(
+    "%s : les mêmes lignes que sans abonnement",
+    (state) => {
+      expect(deleteConfirmLines(SUMMARY, NOW, true, { state, dueOn })).toEqual(
+        deleteConfirmLines(SUMMARY, NOW, true, null),
+      );
+    },
+  );
 });
 
 describe("adresses (ticket 036)", () => {

@@ -2521,6 +2521,26 @@ Commande : `pnpm --filter @rdv/web test whatsapp-code.int attach-proven-email.in
 
 Vérifié à la main sur un serveur construit et neuf (28/12/2026), avec et sans le correctif. Non couvert : ce démarrage en e2e, car l'ordre des demandes n'y est pas fixé.
 
+### 7.99 Connexion, suppression du compte et « Confidentialité » avec l'abonnement (ticket 059-o) — besoins US-P1, 10.8, 10.9 ; maquette `p12-votre-abonnement.md`
+Commandes : `pnpm test:e2e abonnement-pages-existantes confidentialite pro-connexion supprimer-son-compte` ; `pnpm --filter @rdv/web test privacy delete-account-flow subscription-date`.
+
+**Serveurs** : premier sans réglages ; quatrième avec l'abonnement ouvert et sans compte client ; cinquième avec les deux.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059O-01 | P1, abonnement ouvert, e-mail et WhatsApp, `fr` et `ar` | mention sous l'introduction ; ni prix, ni lien ; un seul champ | `abonnement-pages-existantes.spec.ts` |
+| 059O-02 | première inscription, abonnement ouvert | mêmes étapes ; pas de mention à l'étape du code | idem |
+| 059O-03 | P11, abonnement actif, `fr` et `ar` | échéance en toutes lettres, dernière ligne avant « définitive » | idem |
+| 059O-04 | P11 : essai, impayé, suspendu à la main ; en grâce | aucune ligne | idem ; `delete-account-flow.test.ts` |
+| 059O-05 | « Confidentialité », compte client allumé ou éteint | textes exacts, à leur place ; date changée ; Resend | `abonnement-pages-existantes.spec.ts` |
+| 059O-06 | sept réglages complets, date d'ouverture à venir | mêmes lignes que le jour de l'ouverture | `privacy-recipients.test.ts`, `subscription-settings.test.ts` |
+| 059O-07 | un réglage absent ou illisible | page inchangée | idem |
+| 059O-08 | réglages absents, même avec un paiement noté | P1, P11 et « Confidentialité » inchangées | `pro-connexion`, `supprimer-son-compte`, `confidentialite` |
+| 059O-09 | page de présentation, abonnement ouvert | rien sur l'abonnement | `abonnement-pages-existantes.spec.ts` |
+| 059O-10 | 320 px, police à 200 %, axe | rien de coupé, aucun défaut bloquant | idem |
+
+Vérifié à la main (28/12/2026) : HTML des pages comparé avant et après le ticket, et deux constructions du site (fiche 059-o). Non couvert : essai sur appareil, lecteur d'écran.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

@@ -1,4 +1,4 @@
-import { isStartingSoon } from "@rdv/domain";
+import { type CalendarDay, type SubscriptionStatus, isStartingSoon } from "@rdv/domain";
 
 /**
  * Règles de « Supprimer mon compte » sur P11 (ticket 036 ; maquette `p11-votre-compte.md`, parties 8 et 9 ; règle [P]
@@ -46,7 +46,7 @@ export interface DeleteAccountSummary {
 
 /**
  * Une ligne de l'encadré, dans l'ordre de la fiche : `upcoming` (+ `soon`) ou `noUpcoming` ; `message` ou `noMessage`
- * (seulement s'il y a des rendez-vous à venir) ; `erase` ; `final`.
+ * (seulement s'il y a des rendez-vous à venir) ; `erase` ; `subscription` (abonnement actif, ticket 059-o) ; `final`.
  */
 export type DeleteConfirmLine =
   | { key: "upcoming"; n: number }
@@ -55,6 +55,7 @@ export type DeleteConfirmLine =
   | { key: "message" }
   | { key: "noMessage" }
   | { key: "erase"; n: number }
+  | { key: "subscription"; dueOn: CalendarDay }
   | { key: "final" };
 
 /**
@@ -65,6 +66,7 @@ export function deleteConfirmLines(
   summary: DeleteAccountSummary,
   now: Date,
   areRemindersVisible: boolean,
+  subscription: Pick<SubscriptionStatus, "state" | "dueOn"> | null,
 ): DeleteConfirmLine[] {
   const lines: DeleteConfirmLine[] = [];
   const n = summary.upcomingCount;
@@ -77,6 +79,10 @@ export function deleteConfirmLines(
     lines.push({ key: "noUpcoming" });
   }
   lines.push({ key: "erase", n: summary.clientCount });
+  // Seulement l'état actif (059-o, CA2) : ni l'essai, ni la grâce, ni une suspension n'ont d'abonnement en cours à perdre.
+  if (subscription?.state === "ACTIVE" && subscription.dueOn !== null) {
+    lines.push({ key: "subscription", dueOn: subscription.dueOn });
+  }
   lines.push({ key: "final" });
   return lines;
 }

@@ -1,4 +1,4 @@
-import { forProfessional, getDb } from "@rdv/db";
+import { forProfessional, getDb, getProfessionalSubscription } from "@rdv/db";
 import {
   DISPLAY_NAME_MAX_LENGTH,
   DISPLAY_NAME_MIN_LENGTH,
@@ -10,7 +10,13 @@ import { isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PRO_ACCOUNT_PATH, PRO_SETTINGS_PATH, PRO_WHATSAPP_LOGIN_PATH } from "../../../../../../auth/paths";
-import { CalendarIcon, ChatIcon, ClockIcon, TrashIcon } from "../../../../../../components/ui/icons";
+import {
+  CalendarCheckIcon,
+  CalendarIcon,
+  ChatIcon,
+  ClockIcon,
+  TrashIcon,
+} from "../../../../../../components/ui/icons";
 import type { AccountFormState } from "../../../../../../pro-account/account-flow";
 import { bookingLinkOf, displayedLinkOf, splitAroundLink } from "../../../../../../pro-link/booking-link";
 import { DeleteAccountControls } from "../../../../../../pro-account/delete-account-controls";
@@ -26,6 +32,8 @@ import { siteOrigin } from "../../../../../../seo/site";
 import { areRemindersVisible, isProWhatsAppLoginVisible } from "../../../../../../server/feature-flags";
 import { requireReadyPro } from "../../../../../../server/pro-guard";
 import { proLoginPhoneOf } from "../../../../../../server/pro-login-phone";
+import { readSubscriptionConfig } from "../../../../../../server/subscription-config";
+import { formatSubscriptionDate } from "../../../../../../subscription/subscription-date";
 import { ProMenuFrame } from "../../menu-frame";
 import { type AccountLabels, AccountForm } from "./account-form";
 import { deleteAccountAction } from "./actions";
@@ -43,6 +51,7 @@ const LINE_ICONS: Record<Exclude<DeleteConfirmLine["key"], "final">, typeof Tras
   message: ChatIcon,
   noMessage: ChatIcon,
   erase: TrashIcon,
+  subscription: CalendarCheckIcon,
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,13 +69,18 @@ export async function generateMetadata(): Promise<Metadata> {
  * « Retour aux réglages » et sans menu du bas ; sur ordinateur, le lien « Réglages » au-dessus du titre.
  *
  * En bas : « Supprimer votre compte » (ticket 036). L'encadré de confirmation dit l'effet, avec les nombres lus à
- * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript.
+ * son ouverture (`getAccountDeletionSummary`) ; `?supprimer` l'ouvre sans JavaScript. Abonnement
+ * actif : il dit aussi que l'abonnement prendra fin, avec son échéance (ticket 059-o).
  */
 export default async function ProAccountPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, account, professional } = await requireReadyPro();
   const query = await searchParams;
   const now = new Date();
-  const summary = await forProfessional(getDb(), professional.id).getAccountDeletionSummary(now);
+  const opening = readSubscriptionConfig(process.env, now);
+  const [summary, subscription] = await Promise.all([
+    forProfessional(getDb(), professional.id).getAccountDeletionSummary(now),
+    opening.isOpen ? getProfessionalSubscription(getDb(), professional.id, opening, now) : null,
+  ]);
   const requestLocale = await getLocale();
   const locale = isLocale(requestLocale) ? requestLocale : "fr";
   const [t, tProfile, tCommon, tSettings] = await Promise.all([
@@ -110,7 +124,7 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
     },
   };
 
-  const confirmLines = deleteConfirmLines(summary, now, areRemindersVisible());
+  const confirmLines = deleteConfirmLines(summary, now, areRemindersVisible(), subscription);
   const lineText = (line: DeleteConfirmLine): string => {
     switch (line.key) {
       case "upcoming":
@@ -123,6 +137,8 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
         });
       case "erase":
         return t("deleteConfirm.erase", { n: line.n });
+      case "subscription":
+        return t("deleteConfirm.subscription", { date: formatSubscriptionDate(line.dueOn, locale) });
       default:
         return t(`deleteConfirm.${line.key}`);
     }
