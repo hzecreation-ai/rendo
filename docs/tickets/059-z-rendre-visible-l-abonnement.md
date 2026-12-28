@@ -3,7 +3,7 @@
 - **Statut** : à faire — **bloqué : attend le prix et les comptes du porteur**
 - **Taille** : S
 - **Ticket parent** : 059
-- **Dépendances** : 059-a à 059-o ; 059-p si le porteur la demande ; 012 (vrais e-mails) ; 028 (production, avec la tâche planifiée)
+- **Dépendances** : 059-a à 059-r ; 012 (vrais e-mails) ; 028 (production, avec la tâche planifiée)
 - **Besoins** : 10.4, 10.9, US-A9
 - **Recette PO** : requise, sur appareil
 - **Branche** : `feature/059-z-rendre-visible-abonnement`
@@ -12,7 +12,7 @@
 L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages que le porteur saisit.
 
 ## Avant de commencer (porteur)
-1. Prix au mois et à l'année, fixés après les entretiens.
+1. Quatre prix (sans visio et avec visio, au mois et à l'année), fixés après les entretiens.
 2. Consignes de paiement en français et en arabe.
 3. Statut fiscal connu, façon de faire les factures décidée (question 2 du PO).
 4. Arabe relu par une personne de langue maternelle.
@@ -25,12 +25,14 @@ L'administration s'ouvre d'abord, l'abonnement ensuite, chacun par des réglages
 - [ ] CA3 : il suspend puis réactive un compte de démonstration, et le voit sur le lien du professionnel.
 
 **Temps 2 : l'abonnement, en production**
-- [ ] CA4 : les cinq réglages `SUBSCRIPTION_…` saisis sur le site **et** sur la tâche, avec la même valeur. Date d'ouverture future. Nouvelle construction du site après la saisie, pour que « Confidentialité » soit à jour avant l'ouverture.
-- [ ] CA5 : **le jour de l'ouverture, avant toute autre chose** : aucun compte n'est en grâce ni suspendu ; chaque compte existant a 30 jours.
+- [ ] CA4 : les sept réglages `SUBSCRIPTION_…` saisis sur le site **et** sur la tâche, avec la même valeur. Date d'ouverture future. Nouvelle construction du site après la saisie, pour que « Confidentialité » soit à jour avant l'ouverture.
+- [ ] CA4 bis : **avant** la date d'ouverture, le porteur relit les quatre prix **en DH** dans l'administration. Un prix cent fois trop petit a été saisi en dirhams au lieu de centimes : le corriger sur le site et sur la tâche.
+- [ ] CA4 ter : formules essayées sur un compte d'essai : paiement « sans visio », plages en visio fermées au jour annoncé, visio déjà réservée tenue, puis visio activée depuis l'administration.
+- [ ] CA5 : **le jour de l'ouverture, avant toute autre chose** : aucune alerte de comptes suspendus en tête de l'administration (059-k, CA11), aucun compte en grâce ; chaque compte existant a 30 jours.
 - [ ] CA6 : e-mail « abonnement ouvert » reçu à 9 h sur un compte d'essai, en français et en arabe, avec les bons prix.
 - [ ] CA7 : paiement noté sur un compte d'essai, e-mail reçu, puis ligne annulée.
 - [ ] CA8 : « Votre abonnement » relu dans l'appli Android : ni prix, ni consignes, ni lien de paiement. Règle de Google relue ce jour-là, date notée.
-- [ ] CA9 : pages « Confidentialité » et, si demandée, « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.
+- [ ] CA9 : pages « Confidentialité » et « Conditions » à jour. Fiche « Sécurité des données » mise à jour par le porteur.
 - [ ] CA10 : `docs/deploiement.md` décrit l'ouverture et le retour en arrière : retirer la date referme tout et rouvre les réservations, sans perdre les lignes notées.
 
 ## Fichiers concernés
