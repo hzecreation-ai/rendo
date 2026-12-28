@@ -2230,6 +2230,28 @@ Contre-épreuves de la revue + QA (25/12/2026), toutes annulées : dans la fiche
 
 Non couvert : service worker sous WebKit (iPhone à la main), appareil réel.
 
+### 7.88 Réglages d'ouverture de l'abonnement et de l'administration (ticket 059-c) — besoins 10.4, US-A9 ; ADR 010, parties 4 et 7
+Commandes : `pnpm --filter @rdv/domain test` ; `pnpm --filter @rdv/web test subscription-config admin-config` ; `pnpm --filter @rdv/jobs test subscription-config` ; `pnpm exec vitest run render` (plans Render).
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059C-01 | cinq réglages lisibles ; veille, jour, lendemain | fermé sans rien de manquant, puis ouvert avec date, prix et consignes | `subscription-settings.test.ts` |
+| 059C-02 | un réglage absent, vide ou fait d'espaces ; plusieurs à la fois | fermé, chacun nommé, dans l'ordre | `subscription-settings.test.ts` |
+| 059C-03 | date impossible, avec heure ou espace, hors de 2020 à 2099, chiffres arabes | fermé, « illisible » ; le 29/02/2028 est admis | `subscription-settings.test.ts` |
+| 059C-04 | prix nul, négatif, décimal, avec espace ou unité, trop grand | fermé, « illisible » | `subscription-settings.test.ts` |
+| 059C-05 | une seconde avant et à 0 h GMT, en hiver et en été | fermé, puis ouvert | `subscription-config.test.ts` (site et tâche) |
+| 059C-06 | valeur illisible, lue deux fois | aucune erreur ; une ligne au journal, nom du réglage seulement | `subscription-config.test.ts`, `admin-config.test.ts` |
+| 059C-07 | `ADMIN_EMAIL` : majuscules, espaces autour, vide, mal écrite, deux adresses | comparée sans majuscules ni espaces ; sinon aucun administrateur, même pour une adresse vide | `admin-config.test.ts` |
+| 059C-08 | `ADMIN_SETUP_ALLOWED` | permis par `true` exact seulement, avec un avertissement | `admin-config.test.ts` |
+| 059C-09 | production, abonnement ouvert, `EMAIL_MODE` absent ou `fake` | la tâche démarre | `subscription-config.test.ts` (tâche) |
+| 059C-10 | plans Render | réglages déclarés sans valeur ; sans eux, le site et la tâche démarrent | `render-blueprint.test.ts`, `render-production-blueprint.test.ts` |
+
+**Règle pour les nouveaux tests** : aucun prix ni consigne réels ; des valeurs repérables (`VALEUR-…`), pour vérifier qu'elles ne sortent pas.
+
+Contre-épreuves de la revue + QA (28/12/2026), toutes annulées : dans la fiche 059-c.
+
+Non couvert : écran de Render (plusieurs lignes, champs vides), à contrôler au 059-z.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal
