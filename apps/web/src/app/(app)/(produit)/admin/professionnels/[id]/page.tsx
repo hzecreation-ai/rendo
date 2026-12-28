@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * Écran A3 « Fiche d'un professionnel » (ticket 059-l ; maquette validée le 2026-12-28, décision 58) : la situation,
- * les e-mails non partis, l'historique, les coordonnées et les compteurs. Lecture seule ici : les actions arrivent aux
+ * les e-mails non partis ou non confirmés, l'historique, les coordonnées et les compteurs. Lecture seule ici : les actions arrivent aux
  * 059-m et 059-n. Aucun lien vers l'espace du professionnel (CA8).
  */
 export default async function AdminRecordPage({ params }: { params: Params }) {
@@ -85,12 +85,20 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
             {view.situation.dueText === null ? null : (
               <p className="text-[1.125rem] leading-snug font-semibold">{view.situation.dueText}</p>
             )}
+            {view.situation.planText === null ? null : <p>{view.situation.planText}</p>}
             {view.situation.suspensionText === null ? null : <p>{view.situation.suspensionText}</p>}
           </div>
           {view.notice === null ? null : <Message variant="info">{view.notice}</Message>}
           {view.failedEmails.length === 0 ? null : (
             <Message variant="error">
               {view.failedEmails.map(({ key, text }) => (
+                <p key={key}>{text}</p>
+              ))}
+            </Message>
+          )}
+          {view.unconfirmedEmails.length === 0 ? null : (
+            <Message variant="warning">
+              {view.unconfirmedEmails.map(({ key, text }) => (
                 <p key={key}>{text}</p>
               ))}
             </Message>
@@ -112,11 +120,14 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
             </section>
             <div className="flex flex-col gap-4">
               <dl className={`${CARD_CLASSES} grid gap-3 p-5`}>
-                {view.details.map(({ label, value }) => (
+                {view.details.map(({ label, value, note }) => (
                   <div key={label}>
                     <dt className="text-small text-text-muted">{label}</dt>
                     <dd className="font-semibold">
                       <bdi dir="auto">{value}</bdi>
+                      {note === null ? null : (
+                        <span className="text-small font-normal text-text-muted"> {note}</span>
+                      )}
                     </dd>
                   </div>
                 ))}
@@ -130,7 +141,10 @@ export default async function AdminRecordPage({ params }: { params: Params }) {
   );
 }
 
-/** Ligne annulée : « Annulé le… » est lu d'abord, car le trait seul ne se lit pas ; puis ce que l'annulation a changé. */
+/**
+ * Ligne annulée : « Noté le… » et « Annulé le… » sont lus avant elle, car le trait seul ne se lit pas ; ce que
+ * l'annulation a changé vient après.
+ */
 function HistoryRow({ item }: { item: HistoryItem }) {
   const { voided } = item;
   const struck = voided ? "text-text-muted line-through" : undefined;
@@ -139,7 +153,7 @@ function HistoryRow({ item }: { item: HistoryItem }) {
     <li className="flex flex-col gap-1 px-4 py-4 @min-[48em]/admin:px-5">
       {voided ? (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Tag classes="bg-cancelled-bg text-cancelled" Icon={CrossIcon} text={voided.dateText} /> {date}
+          {date} <Tag classes="bg-cancelled-bg text-cancelled" Icon={CrossIcon} text={voided.dateText} />
         </p>
       ) : (
         <p>{date}</p>
@@ -152,6 +166,9 @@ function HistoryRow({ item }: { item: HistoryItem }) {
       ))}
       {item.dueText === null ? null : <p className={struck}>{item.dueText}</p>}
       {item.quote === null ? null : <Quote text={item.quote} className={struck} />}
+      {voided?.lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       {voided?.dueText ? <p>{voided.dueText}</p> : null}
       {voided?.quote ? <Quote text={voided.quote} /> : null}
     </li>

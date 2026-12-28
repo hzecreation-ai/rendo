@@ -36,7 +36,7 @@ describe("journal (059-l, CA7)", () => {
     expect(itemOf(PAYMENT)).toEqual({
       key: "action-1",
       momentText: "16 février 2027, 10\u00A0h\u00A005",
-      title: "Paiement · 1\u00A0mois",
+      title: "Paiement · 1\u00A0mois · sans visio",
       professional: { name: "Nadia Tazi", href: "/admin/professionnels/pro-1" },
       changes: ["Échéance\u00A0: 4 février 2027 → 4 mars 2027", "En grâce → Actif"],
       quote: null,
@@ -79,6 +79,32 @@ describe("journal (059-l, CA7)", () => {
     ["VIDEO_ACTIVATED", "Visio activée"],
   ] as const)("%s : « %s »", (kind, title) => {
     expect(itemOf({ ...PAYMENT, kind }).title).toBe(title);
+  });
+
+  it("visio activée, puis annulée : la formule avant et après, avec le motif (CA10)", () => {
+    const activation: AdminJournalAction = {
+      ...PAYMENT,
+      kind: "VIDEO_ACTIVATED",
+      entry: { kind: "VIDEO_ACTIVATED", plan: null, months: null, days: null },
+      reason: "Complément",
+      dueBefore: PAYMENT.dueAfter,
+      statusBefore: "ACTIVE",
+    };
+    expect(itemOf(activation)).toMatchObject({
+      title: "Visio activée",
+      changes: ["Sans visio → Avec visio"],
+      quote: "Complément",
+    });
+    expect(itemOf({ ...activation, kind: "ENTRY_VOIDED", reason: "Erreur" })).toMatchObject({
+      title: "Ligne annulée",
+      changes: ["Avec visio → Sans visio"],
+      quote: "Erreur",
+    });
+    // Annuler un paiement ne dit rien de la formule.
+    expect(itemOf({ ...PAYMENT, kind: "ENTRY_VOIDED" }).changes).toEqual([
+      "Échéance\u00A0: 4 février 2027 → 4 mars 2027",
+      "En grâce → Actif",
+    ]);
   });
 
   it("compte effacé : ni lien ni motif ; la durée effacée avec la ligne n'est pas inventée", () => {

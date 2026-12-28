@@ -1,6 +1,6 @@
-import type { AdminProfessionalRecord } from "@rdv/db";
+import type { AdminProfessionalRecord, AdminUnsentNotice } from "@rdv/db";
 import { formatClientPhone } from "@rdv/domain";
-import { dueChangeText, entryLabel } from "./action-labels";
+import { dueChangeText, entryLabel, planText, videoActivationText } from "./action-labels";
 import { formatAdminCount, formatAdminDate, formatAdminDay, formatAdminPrice } from "./admin-format";
 import { ADMIN_TEXTS } from "./admin-texts";
 import { type ProfessionalListItem, toProfessionalListItem } from "./professional-list-view";
@@ -11,15 +11,16 @@ type Suspension = AdminProfessionalRecord["suspensions"][number];
 /** Ligne de l'historique, prête à afficher. */
 export interface HistoryItem {
   key: string;
+  /** Jour où la ligne a été notée ; « Noté le… » si elle est annulée. */
   dateText: string;
   title: string;
-  /** Montant et moyen, date de réception. */
+  /** Montant et moyen, date de réception ; effet d'une activation de la visio. */
   lines: string[];
   dueText: string | null;
   /** Note d'un paiement ou motif, tel que saisi. */
   quote: string | null;
   /** Ligne annulée : tout ce qui précède est barré. */
-  voided: { dateText: string; dueText: string | null; quote: string | null } | null;
+  voided: { dateText: string; lines: string[]; dueText: string | null; quote: string | null } | null;
 }
 
 export interface CounterRow {
@@ -28,36 +29,57 @@ export interface CounterRow {
   allTime: string;
 }
 
+interface UnsentEmail {
+  key: string;
+  text: string;
+}
+
 /** Ce que l'écran A3 montre (ticket 059-l) : rien d'un client ni d'un rendez-vous (CA8). */
 export interface ProfessionalRecordView {
-  situation: Pick<ProfessionalListItem, "name" | "state" | "statusText" | "dueText" | "suspensionText">;
+  situation: Pick<ProfessionalListItem, "name" | "state" | "statusText" | "dueText" | "suspensionText"> & {
+    /** Formule du jour et changement à venir (CA10). */
+    planText: string | null;
+  };
   /** Abonnement pas ouvert, ou compte en suppression. */
   notice: string | null;
-  failedEmails: { key: string; text: string }[];
+  failedEmails: UnsentEmail[];
+  /** Résultat inconnu : peut-être partis. */
+  unconfirmedEmails: UnsentEmail[];
   history: HistoryItem[];
-  details: { label: string; value: string }[];
+  /** `note` : précision à côté de la valeur. */
+  details: { label: string; value: string; note: string | null }[];
   counters: CounterRow[];
 }
 
 export function toProfessionalRecordView(record: AdminProfessionalRecord): ProfessionalRecordView {
-  const { shared, opening, record: texts, emailName } = ADMIN_TEXTS;
+  const { shared, opening, record: texts } = ADMIN_TEXTS;
   const { state, dueOn } = record.status;
   return {
-    situation: toProfessionalListItem(record),
+    situation: {
+      ...toProfessionalListItem(record),
+      // Comme l'échéance : rien pour un compte en suppression.
+      planText: state === "DELETING" ? null : planText(record.status),
+    },
     // Sans échéance, l'abonnement n'est pas ouvert, même si une suspension à la main l'emporte dans l'état.
     notice: state === "DELETING" ? texts.deleting : dueOn === null ? opening.notOpen : null,
-    failedEmails: record.unsentNotices.map(({ id, kind, lastAttemptAt }) => ({
-      key: id,
-      text: texts.emailFailed(lastAttemptAt && formatAdminDay(lastAttemptAt), emailName[kind]),
-    })),
+    failedEmails: toUnsentEmails(record, "FAILED", texts.emailFailed),
+    unconfirmedEmails: toUnsentEmails(record, "OUTCOME_UNKNOWN", texts.emailUnconfirmed),
     history: toHistory(record),
     details: [
-      { label: texts.job, value: record.profession },
-      { label: shared.email, value: record.email },
+      { label: texts.job, value: record.profession, note: null },
+      { label: shared.email, value: record.email, note: null },
       // Absent seulement d'un compte ancien, d'avant le numéro obligatoire.
-      ...(record.phone ? [{ label: shared.phone, value: formatClientPhone(record.phone.e164) }] : []),
-      { label: shared.language, value: shared.languages[record.locale] },
-      { label: texts.createdOn, value: formatAdminDay(record.createdAt) },
+      ...(record.phone
+        ? [
+            {
+              label: shared.phone,
+              value: formatClientPhone(record.phone.e164),
+              note: record.phone.isProven ? null : texts.phoneUnverified,
+            },
+          ]
+        : []),
+      { label: shared.language, value: texts.languages[record.locale], note: null },
+      { label: texts.createdOn, value: formatAdminDay(record.createdAt), note: null },
     ],
     counters: [
       {
@@ -74,6 +96,19 @@ export function toProfessionalRecordView(record: AdminProfessionalRecord): Profe
   };
 }
 
+function toUnsentEmails(
+  { unsentNotices }: AdminProfessionalRecord,
+  outcome: AdminUnsentNotice["outcome"],
+  sentence: (date: string | null, email: string) => string,
+): UnsentEmail[] {
+  return unsentNotices
+    .filter((notice) => notice.outcome === outcome)
+    .map(({ id, kind, lastAttemptAt }) => ({
+      key: id,
+      text: sentence(lastAttemptAt && formatAdminDay(lastAttemptAt), ADMIN_TEXTS.emailName[kind]),
+    }));
+}
+
 /** Registre et suspensions mêlés, le plus récent d'abord. Une ligne annulée garde la place où elle a été notée. */
 function toHistory({ entries, suspensions }: AdminProfessionalRecord): HistoryItem[] {
   return [
@@ -85,7 +120,10 @@ function toHistory({ entries, suspensions }: AdminProfessionalRecord): HistoryIt
     ]),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
-    .map(({ at, item }) => ({ ...item, dateText: formatAdminDay(at) }));
+    .map(({ at, item }) => {
+      const day = formatAdminDay(at);
+      return { ...item, dateText: item.voided ? ADMIN_TEXTS.history.recordedOn(day) : day };
+    });
 }
 
 function toEntryItem(entry: Entry): Omit<HistoryItem, "dateText"> {
@@ -95,15 +133,17 @@ function toEntryItem(entry: Entry): Omit<HistoryItem, "dateText"> {
     lines.push(`${formatAdminPrice(entry.amountCentimes)} · ${payment.method[entry.method]}`);
   }
   if (entry.receivedOn !== null) lines.push(payment.receivedOn(formatAdminDate(entry.receivedOn)));
+  const isActivation = entry.kind === "VIDEO_ACTIVATED";
+  if (isActivation) lines.push(videoActivationText({ isVoided: false }));
   return {
     key: entry.id,
     title: entryLabel(entry),
     lines,
     dueText: dueChangeText(entry.recordedEffect),
-    // Le motif d'une activation de la visio vient avec la formule (CA10), qui attend l'accord du porteur.
-    quote: entry.kind === "VIDEO_ACTIVATED" ? null : (entry.note ?? entry.reason),
+    quote: entry.note ?? entry.reason,
     voided: entry.voidedAt && {
       dateText: history.voidedOn(formatAdminDay(entry.voidedAt)),
+      lines: isActivation ? [videoActivationText({ isVoided: true })] : [],
       dueText: dueChangeText(entry.voidedEffect),
       quote: entry.voidReason,
     },

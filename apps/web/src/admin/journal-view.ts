@@ -1,5 +1,5 @@
 import type { AdminJournalAction, AdminJournalCursor, AdminJournalPage } from "@rdv/db";
-import { dueChangeText, entryLabel, hasDueChanged } from "./action-labels";
+import { dueChangeText, entryLabel, hasDueChanged, videoActivationText } from "./action-labels";
 import {
   ADMIN_JOURNAL_PATH,
   JOURNAL_NEWER_PARAM,
@@ -16,7 +16,7 @@ export interface JournalItem {
   title: string;
   /** `href` : `null` pour un compte effacé. `null` tout court pour un accès à l'administration. */
   professional: { name: string; href: string | null } | null;
-  /** Échéance puis état, avant et après, seulement s'ils ont changé. */
+  /** Échéance puis état, avant et après, seulement s'ils ont changé ; formule, pour une activation de la visio. */
   changes: string[];
   quote: string | null;
 }
@@ -65,19 +65,30 @@ function toJournalItem(action: AdminJournalAction): JournalItem {
       : isAccountErased
         ? { name: journal.erasedAccount, href: null }
         : null,
-    changes: [dueText, statusText].filter((text) => text !== null),
-    // Le motif d'une activation de la visio vient avec la formule (CA10), qui attend l'accord du porteur.
-    quote: isAccountErased || action.kind === "VIDEO_ACTIVATED" ? null : action.reason,
+    changes: [videoChangeText(action), dueText, statusText].filter((text) => text !== null),
+    quote: isAccountErased ? null : action.reason,
   };
+}
+
+function videoChangeText({ kind, entry }: AdminJournalAction): string | null {
+  if (kind === "VIDEO_ACTIVATED") return videoActivationText({ isVoided: false });
+  if (kind === "ENTRY_VOIDED" && entry?.kind === "VIDEO_ACTIVATED")
+    return videoActivationText({ isVoided: true });
+  return null;
 }
 
 function actionLabel({ kind, entry }: AdminJournalAction): string {
   const { entry: texts } = ADMIN_TEXTS;
   switch (kind) {
     case "PAYMENT_RECORDED":
-      return entryLabel({ kind: "PAYMENT", months: entry?.months ?? null, days: null });
+      return entryLabel({
+        kind: "PAYMENT",
+        plan: entry?.plan ?? null,
+        months: entry?.months ?? null,
+        days: null,
+      });
     case "EXTENSION_GRANTED":
-      return entryLabel({ kind: "EXTENSION", months: null, days: entry?.days ?? null });
+      return entryLabel({ kind: "EXTENSION", plan: null, months: null, days: entry?.days ?? null });
     case "VIDEO_ACTIVATED":
       return texts.videoActivated;
     case "ENTRY_VOIDED":

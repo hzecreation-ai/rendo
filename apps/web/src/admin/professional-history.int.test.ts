@@ -61,6 +61,7 @@ async function readHistory(id: string, date: string) {
   const view = toProfessionalRecordView(record!);
   return {
     due: plain(view.situation.dueText),
+    plan: plain(view.situation.planText),
     status: view.situation.statusText,
     history: view.history.map(({ dateText, title, dueText, voided }) => [
       dateText,
@@ -85,16 +86,17 @@ describe("historique et journal comparés à un calcul à la main", () => {
 
     expect(await readHistory(id, "2027-01-26")).toEqual({
       due: "Échéance : 4 mars 2027",
+      plan: "Formule : Avec visio jusqu'au 4 février 2027, puis Sans visio",
       status: "Actif",
       history: [
         ["25 janvier 2027", "Réactivation", "Échéance : 4 mars 2027"],
         ["25 janvier 2027", "Suspension", "Échéance : 4 mars 2027"],
         ["24 janvier 2027", "Réactivation", "Échéance : 4 mars 2027"],
         ["23 janvier 2027", "Suspension", "Échéance : 4 mars 2027"],
-        ["22 janvier 2027", "Paiement · 1 mois", "Échéance : 4 février 2027 → 4 mars 2027"],
+        ["22 janvier 2027", "Paiement · 1 mois · sans visio", "Échéance : 4 février 2027 → 4 mars 2027"],
         [
-          "20 janvier 2027",
-          "Paiement · 1 an",
+          "Noté le 20 janvier 2027",
+          "Paiement · 1 an · sans visio",
           "Échéance : 4 février 2027 → 4 février 2028",
           "Annulé le 21 janvier 2027",
           "Échéance : 4 février 2028 → 4 février 2027",
@@ -111,10 +113,11 @@ describe("historique et journal comparés à un calcul à la main", () => {
 
     expect(await readHistory(id, "2027-02-26")).toEqual({
       due: "Échéance : 14 février 2027",
+      plan: null,
       status: "Suspendu (impayé)",
       history: [
         [
-          "25 février 2027",
+          "Noté le 25 février 2027",
           "Prolongation · 1 jour",
           "Échéance : 14 février 2027 → 26 février 2027",
           "Annulé le 26 février 2027",
@@ -134,11 +137,13 @@ describe("historique et journal comparés à un calcul à la main", () => {
 
     expect(await readHistory(id, "2027-03-03")).toEqual({
       due: "Échéance : 20 mars 2028",
+      // Visio activée jusqu'au 20 mars ; l'année payée ensuite est sans visio.
+      plan: "Formule : Avec visio jusqu'au 20 mars 2027, puis Sans visio",
       status: "Actif",
       history: [
-        ["2 mars 2027", "Paiement · 1 an", "Échéance : 20 mars 2027 → 20 mars 2028"],
+        ["2 mars 2027", "Paiement · 1 an · sans visio", "Échéance : 20 mars 2027 → 20 mars 2028"],
         ["1er mars 2027", "Visio activée", "Échéance : 20 mars 2027"],
-        ["20 février 2027", "Paiement · 1 mois", "Échéance : 4 février 2027 → 20 mars 2027"],
+        ["20 février 2027", "Paiement · 1 mois · sans visio", "Échéance : 4 février 2027 → 20 mars 2027"],
       ],
     });
     const journal = toJournalView(await admin.listActions());
@@ -147,9 +152,13 @@ describe("historique et journal comparés à un calcul à la main", () => {
         .filter(({ professional }) => professional?.name === "Compte C")
         .map(({ title, changes, quote }) => [plain(title), changes.map(plain), quote]),
     ).toEqual([
-      ["Paiement · 1 an", ["Échéance : 20 mars 2027 → 20 mars 2028"], null],
-      ["Visio activée", [], null],
-      ["Paiement · 1 mois", ["Échéance : 4 février 2027 → 20 mars 2027", "Suspendu (impayé) → Actif"], null],
+      ["Paiement · 1 an · sans visio", ["Échéance : 20 mars 2027 → 20 mars 2028"], null],
+      ["Visio activée", ["Sans visio → Avec visio"], "Complément"],
+      [
+        "Paiement · 1 mois · sans visio",
+        ["Échéance : 4 février 2027 → 20 mars 2027", "Suspendu (impayé) → Actif"],
+        null,
+      ],
     ]);
   });
 });

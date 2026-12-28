@@ -1,5 +1,5 @@
 import type { AdminUnsentNotice } from "@rdv/db";
-import type { Locale, SubscriptionSettingName, SubscriptionState } from "@rdv/domain";
+import type { Locale, SubscriptionPlan, SubscriptionSettingName, SubscriptionState } from "@rdv/domain";
 
 /**
  * Textes de l'administration, en français seulement (ADR 010, partie 4) : hors de `packages/i18n`, dont chaque clé
@@ -27,7 +27,6 @@ export const ADMIN_TEXTS = {
     email: "Adresse e-mail",
     phone: "Numéro WhatsApp",
     language: "Langue",
-    languages: { fr: "Français", ar: "العربية" } satisfies Record<Locale, string>,
     thisMonth: "Ce mois-ci",
     allTime: "Depuis le début",
   },
@@ -90,20 +89,32 @@ export const ADMIN_TEXTS = {
     SUSPENDED_MANUALLY: "Suspendu à la main",
     DELETING: "En suppression",
   } satisfies Record<SubscriptionState, string>,
+  plan: { WITHOUT_VIDEO: "Sans visio", WITH_VIDEO: "Avec visio" } satisfies Record<SubscriptionPlan, string>,
   record: {
     dueDate: (date: string) => `Échéance\u00A0: ${date}`,
     suspendsOn: (date: string) => `Suspension le ${date} à 0\u00A0h`,
     job: "Métier",
     createdOn: "Compte créé le",
+    /** En français, comme le reste de l'administration : « Arabe », pas le nom que la langue se donne. */
+    languages: { fr: "Français", ar: "Arabe" } satisfies Record<Locale, string>,
+    /** À côté du numéro déclaré, tant qu'aucun code WhatsApp ne l'a prouvé. */
+    phoneUnverified: "Pas encore vérifié",
+    plan: (plan: string) => `Formule\u00A0: ${plan}`,
+    planThen: (plan: string, date: string, nextPlan: string) =>
+      `Formule\u00A0: ${plan} jusqu'au ${date}, puis ${nextPlan}`,
+    planTrial: "Visio comprise pendant l'essai",
     /** `date` : jour de l'essai manqué. Toujours connue ; sans elle, la phrase reste lisible. */
     emailFailed: (date: string | null, email: string) =>
       `E-mail non envoyé${date === null ? "" : ` le ${date}`}\u00A0: ${email}.`,
+    /** Résultat inconnu : à ne pas confondre avec un échec. */
+    emailUnconfirmed: (date: string | null, email: string) =>
+      `Envoi d'e-mail non confirmé${date === null ? "" : ` le ${date}`}\u00A0: ${email}. Il est peut-être parti.`,
     deleting: "Compte en cours de suppression\u00A0: aucune action possible.",
     countersCaption: "Messages WhatsApp, minutes de visio (par participant)",
     whatsAppMessages: "Messages WhatsApp",
     videoMinutes: "Minutes de visio (par participant)",
   },
-  /** Nom court de l'e-mail, dans `record.emailFailed` : ni son objet, ni l'adresse. */
+  /** Nom court de l'e-mail, dans `record.emailFailed` et `.emailUnconfirmed` : ni son objet, ni l'adresse. */
   emailName: {
     OPENED: "abonnement ouvert",
     REMINDER_7: "relance 7 jours avant l'échéance",
@@ -135,6 +146,8 @@ export const ADMIN_TEXTS = {
   history: {
     title: "Historique",
     empty: "Aucune action pour le moment.",
+    /** Sur une ligne annulée seulement, avant `voidedOn` : sans ce mot, deux dates se suivraient sans se distinguer. */
+    recordedOn: (date: string) => `Noté le ${date}`,
     voidedOn: (date: string) => `Annulé le ${date}`,
   },
   journal: {

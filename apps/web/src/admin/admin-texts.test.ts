@@ -28,7 +28,6 @@ describe("textes de l'administration (ticket 059-k)", () => {
       email: proAccount.login.email,
       phone: proAccount.login.phone,
       language: common.language.label,
-      languages: { fr: common.language.fr, ar: common.language.ar },
       thisMonth: proClients.totals.thisMonth,
       allTime: proClients.totals.allTime,
     });

@@ -93,16 +93,26 @@ describe("fiche d'un professionnel (059-l)", () => {
   it("coordonnées et compteurs (CA1, CA3)", () => {
     const { details, counters } = toProfessionalRecordView(record());
     expect(details).toEqual([
-      { label: "Métier", value: "Coach" },
-      { label: "Adresse e-mail", value: "nadia@example.com" },
-      { label: "Numéro WhatsApp", value: "+212 6 12 34 56 78" },
-      { label: "Langue", value: "العربية" },
-      { label: "Compte créé le", value: "12 novembre 2026" },
+      { label: "Métier", value: "Coach", note: null },
+      { label: "Adresse e-mail", value: "nadia@example.com", note: null },
+      { label: "Numéro WhatsApp", value: "+212 6 12 34 56 78", note: null },
+      { label: "Langue", value: "Arabe", note: null },
+      { label: "Compte créé le", value: "12 novembre 2026", note: null },
     ]);
     expect(counters).toEqual([
       { label: "Messages WhatsApp", thisMonth: "34", allTime: "212" },
       { label: "Minutes de visio (par participant)", thisMonth: "480", allTime: "12\u202F760" },
     ]);
+  });
+
+  it("numéro déclaré mais pas prouvé : « Pas encore vérifié » à côté, et seulement là ; langue en français", () => {
+    const { details } = toProfessionalRecordView(
+      record({ phone: { e164: "+212612345678", isProven: false }, locale: "fr" }),
+    );
+    expect(details.filter(({ note }) => note !== null)).toEqual([
+      { label: "Numéro WhatsApp", value: "+212 6 12 34 56 78", note: "Pas encore vérifié" },
+    ]);
+    expect(details).toContainEqual({ label: "Langue", value: "Français", note: null });
   });
 
   it("compte ancien sans numéro : la ligne manque, rien d'autre", () => {
@@ -134,9 +144,9 @@ describe("fiche d'un professionnel (059-l)", () => {
     }
   });
 
-  it("e-mails non partis : nom court et jour du dernier essai, au Maroc (CA5)", () => {
+  it("e-mails : échec et résultat inconnu séparés, nom court, jour du dernier essai au Maroc (CA5)", () => {
     const notice = { eventKey: "2027-02-11", attempts: 1, outcome: "FAILED" as const };
-    const { failedEmails } = toProfessionalRecordView(
+    const { failedEmails, unconfirmedEmails } = toProfessionalRecordView(
       record({
         unsentNotices: [
           { ...notice, id: "a", kind: "GRACE", lastAttemptAt: at("2027-02-12T09:00") },
@@ -148,14 +158,49 @@ describe("fiche d'un professionnel (059-l)", () => {
             lastAttemptAt: at("2027-02-10T09:00"),
           },
           { ...notice, id: "c", kind: "OPENED", lastAttemptAt: null },
+          { ...notice, id: "d", kind: "PAYMENT_RECEIVED", outcome: "OUTCOME_UNKNOWN", lastAttemptAt: null },
         ],
       }),
     );
     expect(failedEmails.map(({ text }) => text)).toEqual([
       "E-mail non envoyé le 12 février 2027\u00A0: début de la grâce.",
-      "E-mail non envoyé le 10 février 2027\u00A0: relance la veille de l'échéance.",
       "E-mail non envoyé\u00A0: abonnement ouvert.",
     ]);
+    expect(unconfirmedEmails.map(({ text }) => text)).toEqual([
+      "Envoi d'e-mail non confirmé le 10 février 2027\u00A0: relance la veille de l'échéance. Il est peut-être parti.",
+      "Envoi d'e-mail non confirmé\u00A0: paiement reçu. Il est peut-être parti.",
+    ]);
+  });
+});
+
+describe("formule de la situation (CA10)", () => {
+  const planTextOf = (status: Partial<AdminProfessionalRecord["status"]>) =>
+    toProfessionalRecordView(record({ status: { ...record().status, ...status } })).situation.planText;
+
+  it("formule du jour, puis changement à venir : le dernier jour d'avant, compris", () => {
+    expect(planTextOf({})).toBe("Formule\u00A0: Avec visio");
+    expect(planTextOf({ plan: "WITHOUT_VIDEO", isVideoIncluded: false })).toBe("Formule\u00A0: Sans visio");
+    // Essai déjà suivi d'un paiement : `plan` est vide, la formule se lit quand même.
+    expect(
+      planTextOf({ plan: null, nextVideoChange: { startsOn: day("2027-02-05"), isVideoIncluded: false } }),
+    ).toBe("Formule\u00A0: Avec visio jusqu'au 4 février 2027, puis Sans visio");
+    expect(
+      planTextOf({
+        plan: "WITHOUT_VIDEO",
+        isVideoIncluded: false,
+        nextVideoChange: { startsOn: day("2027-03-05"), isVideoIncluded: true },
+      }),
+    ).toBe("Formule\u00A0: Sans visio jusqu'au 4 mars 2027, puis Avec visio");
+  });
+
+  it("essai sans paiement : visio comprise ; sans paiement ailleurs, pas ouvert ou en suppression : rien", () => {
+    const unpaid = { plan: null, hasValidPayment: false };
+    expect(planTextOf({ ...unpaid, state: "TRIAL" })).toBe("Visio comprise pendant l'essai");
+    for (const state of ["GRACE", "SUSPENDED_UNPAID", "SUSPENDED_MANUALLY"] as const) {
+      expect(planTextOf({ ...unpaid, state }), state).toBeNull();
+    }
+    expect(planTextOf({ ...unpaid, state: "NOT_OPEN", dueOn: null })).toBeNull();
+    expect(planTextOf({ state: "DELETING" })).toBeNull();
   });
 });
 
@@ -180,7 +225,7 @@ describe("historique (CA4)", () => {
       }),
     );
     expect(history.map(({ dateText, title, quote }) => [dateText, title, quote])).toEqual([
-      ["5 février 2027", "Paiement · 1\u00A0an", null],
+      ["5 février 2027", "Paiement · 1\u00A0an · avec visio", null],
       ["3 février 2027", "Réactivation", null],
       ["3 février 2027", "Suspension", "Litige"],
       ["1er février 2027", "Prolongation · 1\u00A0jour", "Virement annoncé"],
@@ -201,7 +246,7 @@ describe("historique (CA4)", () => {
       {
         key: "paiement",
         dateText: "2 février 2027",
-        title: "Paiement · 1\u00A0mois",
+        title: "Paiement · 1\u00A0mois · avec visio",
         lines: ["1\u202F234,00\u00A0DH · Virement", "Reçu le 1er février 2027"],
         dueText: "Échéance\u00A0: 4 février 2027 → 4 mars 2027",
         quote: "Reçu en main propre",
@@ -226,7 +271,7 @@ describe("historique (CA4)", () => {
     );
     expect(history).toMatchObject([
       {
-        dateText: "2 février 2027",
+        dateText: "Noté le 2 février 2027",
         dueText: "Échéance\u00A0: 4 février 2027 → 11 février 2027",
         quote: "Virement annoncé",
         voided: {
@@ -238,10 +283,25 @@ describe("historique (CA4)", () => {
     ]);
   });
 
-  it("visio activée et effet absent du journal : l'écran tient", () => {
+  it("visio activée : effet et motif ; annulée, l'effet inverse ; effet absent du journal, l'écran tient (CA10)", () => {
+    const activation: Entry = { ...EXTENSION, kind: "VIDEO_ACTIVATED", days: null, reason: "Complément" };
     const { history } = toProfessionalRecordView(
-      record({ entries: [{ ...EXTENSION, kind: "VIDEO_ACTIVATED", days: null }] }),
+      record({
+        entries: [
+          activation,
+          { ...activation, id: "annulée", voidedAt: at("2027-02-06T10:00"), voidReason: "Erreur" },
+        ],
+      }),
     );
-    expect(history).toMatchObject([{ title: "Visio activée", lines: [], dueText: null }]);
+    const line = {
+      title: "Visio activée",
+      lines: ["Sans visio → Avec visio"],
+      quote: "Complément",
+      dueText: null,
+    };
+    expect(history).toMatchObject([
+      { ...line, voided: null },
+      { ...line, voided: { lines: ["Avec visio → Sans visio"], quote: "Erreur" } },
+    ]);
   });
 });
