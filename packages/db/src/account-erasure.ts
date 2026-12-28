@@ -10,8 +10,8 @@
 // numéro sont retrouvés par leur empreinte (BUG-019 ; `loginCodeIdentifiersOf`).
 //
 // Abonnement (ticket 059-b ; besoin 10.8 ; ADR 010, partie 8) : les paiements restent, sans lien avec la personne ni
-// texte libre ; jours offerts et activations de la visio sont supprimés ; suspensions, e-mails d'abonnement et second facteur partent en
-// cascade ; le journal de l'administration perd son lien avec le professionnel.
+// texte libre ; jours offerts et activations de la visio sont supprimés ; suspensions, e-mails d'abonnement et second
+// facteur partent en cascade ; le journal de l'administration perd son lien avec le professionnel.
 //
 // Aucune fonction de ce fichier n'écrit dans un journal (ni adresse, ni numéro, ni identifiant).
 import { isAccountErasureDue } from "@rdv/domain";
