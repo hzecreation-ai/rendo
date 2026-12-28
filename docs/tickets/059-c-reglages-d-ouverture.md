@@ -1,6 +1,6 @@
 # Ticket 059-c — Réglages d'ouverture de l'abonnement et de l'administration
 
-- **Statut** : revue + QA verte, à fusionner
+- **Statut** : en revue (complément « formules » ; la QA ne repasse que sur la différence)
 - **Taille** : S
 - **Ticket parent** : 059
 - **Dépendances** : aucune (besoin 10 et ADR 010 validés)
@@ -22,10 +22,10 @@ Le site et la tâche savent, par la même fonction, si l'abonnement est ouvert e
 - [x] CA8 : aucun réglage posé : comportement du site et de la tâche inchangé ; `pnpm check` vert.
 
 **Complément « formules » (décision 59) et retour de QA, avant la fusion**
-- [ ] CA9 : quatre prix remplacent les deux de CA2, qui passe donc à **sept réglages** : `SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES`. Un seul absent ou illisible : abonnement fermé, réglage nommé. Les anciens noms disparaissent partout (code, `render*.yaml`, `.env.example`, `docs/deploiement.md`, tests).
-- [ ] CA10 : ouvert, la fonction rend les prix rangés par formule (`WITHOUT_VIDEO`, `WITH_VIDEO`) puis par durée (1 ou 12 mois). Pas encore ouvert, elle rend de même les prix lisibles, et `null` pour les autres : le 059-k les affiche avant l'ouverture. Aucun autre appelant ne s'en sert.
-- [ ] CA11 : `MAX_SUBSCRIPTION_AMOUNT_CENTIMES` = 10 000 000 (100 000 DH), exportée par `domain`. Un prix au-delà est illisible. Testé à la borne et juste après.
-- [ ] CA12 : `docs/deploiement.md` dit que les prix se saisissent en centimes et se contrôlent ensuite, en DH, dans l'administration.
+- [ ] CA9 (**reste `.env.example`**, comme CA6) : quatre prix remplacent les deux de CA2, qui passe donc à **sept réglages** : `SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES`, `SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES`, `SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES`. Un seul absent ou illisible : abonnement fermé, réglage nommé. Les anciens noms disparaissent partout (code, `render*.yaml`, `.env.example`, `docs/deploiement.md`, tests).
+- [x] CA10 : ouvert, la fonction rend les prix rangés par formule (`WITHOUT_VIDEO`, `WITH_VIDEO`) puis par durée (1 ou 12 mois). Pas encore ouvert, elle rend de même les prix lisibles, et `null` pour les autres : le 059-k les affiche avant l'ouverture. Aucun autre appelant ne s'en sert.
+- [x] CA11 : `MAX_SUBSCRIPTION_AMOUNT_CENTIMES` = 10 000 000 (100 000 DH), exportée par `domain`. Un prix au-delà est illisible. Testé à la borne et juste après.
+- [x] CA12 : `docs/deploiement.md` dit que les prix se saisissent en centimes et se contrôlent ensuite, en DH, dans l'administration.
 
 ## Fichiers concernés
 - Nouveau : `packages/domain/src/subscription/subscription-settings.ts` et son test (reçoit des chaînes, ne lit pas l'environnement) ; `packages/domain/src/index.ts`
@@ -62,18 +62,20 @@ Aucune.
 
 ## Réalisation (2026-12-28)
 **Fait**
-- `readSubscriptionSettings` (`@rdv/domain`) : lecture unique des cinq réglages. Chaque problème est nommé `MISSING` (absent ou vide) ou `UNREADABLE`, sans valeur. Espaces autour ignorés ; dates admises de 2020 à 2099 (`parseAgendaDate`, réutilisée).
+- `readSubscriptionSettings` (`@rdv/domain`) : lecture unique des réglages (cinq, puis sept avec le complément). Chaque problème est nommé `MISSING` (absent ou vide) ou `UNREADABLE`, sans valeur. Espaces autour ignorés ; dates admises de 2020 à 2099 (`parseAgendaDate`, réutilisée).
 - `readSubscriptionConfig`, sur le site et dans la tâche : appelle cette fonction avec le jour du Maroc et écrit au journal chaque réglage illisible, une fois par processus. Un réglage seulement absent n'écrit rien.
 - `readAdminSettings` et `isAdminEmail` (site). Une adresse mal écrite vaut `null` et se voit au journal, par le nom du réglage.
 - Réglages déclarés dans les deux fichiers Render, tests des plans mis à jour, `docs/deploiement.md` (« Abonnement et administration »).
 
-**Reste pour CA6 : `.env.example`, à poser par le porteur** (fichier hors des droits de l'agent). Lignes à ajouter :
+**Reste pour CA6 : `.env.example`, à poser par le porteur** (fichier hors des droits de l'agent). Lignes à ajouter (liste à jour des quatre prix, CA9) :
 
 ```
 # Abonnement (ticket 059-c ; docs/deploiement.md, « Abonnement et administration »). Un seul absent = pas ouvert.
 SUBSCRIPTION_STARTS_ON=
-SUBSCRIPTION_MONTHLY_PRICE_CENTIMES=
-SUBSCRIPTION_YEARLY_PRICE_CENTIMES=
+SUBSCRIPTION_MONTHLY_PRICE_WITHOUT_VIDEO_CENTIMES=
+SUBSCRIPTION_YEARLY_PRICE_WITHOUT_VIDEO_CENTIMES=
+SUBSCRIPTION_MONTHLY_PRICE_WITH_VIDEO_CENTIMES=
+SUBSCRIPTION_YEARLY_PRICE_WITH_VIDEO_CENTIMES=
 SUBSCRIPTION_INSTRUCTIONS_FR=
 SUBSCRIPTION_INSTRUCTIONS_AR=
 # Administration (ticket 059-c). Absente = pas d'administration.
@@ -91,6 +93,13 @@ Résultat de `pnpm check` : vert, 3 299 tests. Pas d'e2e : rien n'est visible.
 - Tâche de production : `EMAIL_MODE` et `SITE_URL` sont écrits en clair, comme sur le site ; le reste est en `sync: false`. En recette, le bloc de la tâche est toujours en commentaire : les réglages y sont ajoutés en commentaire.
 - CA5 : `assertJobEnvironment` ne contrôle pas `EMAIL_MODE`, un test le fixe. L'échec visible des e-mails est à écrire au 059-h (CA9).
 - Consignes sur plusieurs lignes : prises en charge d'après Render ; **pas essayé dans son écran**, à contrôler au 059-z.
+
+### Complément « formules » (CA9 à CA12, 2026-12-28)
+- Quatre prix à la place des deux : domaine, plans Render (site et tâche), `docs/deploiement.md`, tests. Les anciens noms ne restent que dans cette fiche (CA2 et texte de la QA).
+- La lecture rend `pricesCentimes[formule][durée]` (`WITHOUT_VIDEO`, `WITH_VIDEO` ; 1 ou 12), ouvert ou non ; pas encore ouvert, un prix absent ou illisible vaut `null`.
+- `domain` exporte aussi `SUBSCRIPTION_PLANS`, `SubscriptionPlan`, `SubscriptionPrices` et `MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, à réutiliser au 059-q et au 059-m. La durée est écrite `1 | 12` : le type `SubscriptionMonths` vient du 059-a, pas encore fusionné ici.
+- Tests de la QA gardés. La liste des prix mal écrits vaut maintenant pour les quatre prix ; ajoutés : la borne, un centime de plus, 2 147 483 648.
+- `pnpm check` : vert, 3 308 tests.
 
 ## Revue + QA (28/12/2026)
 
