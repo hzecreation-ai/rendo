@@ -2636,6 +2636,34 @@ Commandes : `pnpm --filter @rdv/domain test src/subscription` ; `pnpm --filter @
 
 Non couvert : essai sur appareil et lecteur d'écran ; vraie application d'authentification et vrai envoi d'e-mail ; écrans sans JavaScript.
 
+### 7.107 Administration : prolonger, suspendre, réactiver, activer la visio (ticket 059-n) — besoins US-A6 à US-A8, US-P4
+Commandes : celles de la partie 7.102. Le cas du code ne tourne que dans un projet, différent de celui du 059-m.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| 059N-01 | prolonger pendant l'essai, la grâce, après l'impayé, au dernier instant de grâce et à minuit (heure du Maroc) ; 1, 10, 25, 365 jours | échéance, état et formule annoncés puis enregistrés ; bouton daté ; aucun e-mail | `secondary-actions.int.test.ts`, `administration-suspension.spec.ts` |
+| 059N-02 | fins de mois : 28 février, 29 février, puis un paiement | jour de référence de la nouvelle échéance | `secondary-actions.int.test.ts` |
+| 059N-03 | nombre de jours vide, 0, 366, négatif, à virgule, en lettres ; chiffres arabes | erreur à côté du champ, saisie gardée, aucun aperçu ; chiffres arabes acceptés | `subscription-preview.test.ts`, idem |
+| 059N-04 | prolonger un compte impayé, puis annuler la ligne : page du client | créneaux rouverts, puis refermés | `administration-suspension.spec.ts` |
+| 059N-05 | suspendre pendant qu'une cliente réserve | réservation refusée ; rendez-vous et rappels gardés ; e-mail sans le motif | `administration-suspension.spec.ts` |
+| 059N-06 | rappel déjà prévu d'un compte suspendu | il part | `send-due-reminders.int.test.ts` |
+| 059N-07 | réactiver : pendant l'essai ; au dernier instant de grâce ; à minuit ; après | « rouvriront aussitôt », ou « restera suspendu pour impayé » ; aucun jour rendu, aucun e-mail | `secondary-actions.int.test.ts`, `administration-suspension.spec.ts` |
+| 059N-08 | avant l'ouverture | « Suspendre » puis « Réactiver » seulement ; e-mail de suspension envoyé | idem |
+| 059N-09 | activer la visio : fermée ; encore ouverte (essai déjà suivi d'un paiement) ; un mois d'avance | texte et date justes, échéance inchangée, aucun e-mail | idem |
+| 059N-10 | annuler une activation | « la visio ferme » seulement si elle ferme vraiment | `secondary-actions.int.test.ts` |
+| 059N-11 | double appui ; deux envois simultanés ; déjà fait dans un autre onglet | un effet, une ligne au journal, un e-mail ; fiche à jour, sans erreur | idem |
+| 059N-12 | situation changée entre l'aperçu et l'envoi, minuit compris | rien d'enregistré ; nouvel effet et saisie gardée, ou retour à la fiche | idem, `admin-scope.int.test.ts` |
+| 059N-13 | réponse perdue, puis renvoi | une seule prolongation | idem |
+| 059N-14 | motif vide, ou de plus de 500 caractères ; panne | erreur à côté du champ, saisie gardée ; motif absent du journal du serveur | `secondary-actions.int.test.ts` |
+| 059N-15 | code de plus de 15 minutes | redemandé sur place, motif gardé, rien d'enregistré avant un nouvel appui | `administration-suspension.spec.ts` |
+| 059N-16 | action impossible, compte en suppression ou inconnu, adresse directe | action absente et refusée ; retour à la fiche, ou « introuvable » | idem |
+| 059N-17 | les quatre actions et l'aperçu envoyés directement : sans session, autre compte, code absent ou trop ancien | réponse d'une adresse inconnue, ou nouveau code demandé ; rien d'écrit ; avec un code récent, enregistré une fois | `administration-actions-directes.spec.ts` |
+| 059N-18 | les quatre écrans pour toute autre personne | réponse d'une adresse inconnue | `administration.spec.ts` |
+| 059N-19 | e-mail de suspension : français, arabe, échec, base en panne, déjà réactivé | un seul essai ; le compte reste suspendu ; échec visible dans la fiche | `secondary-actions.int.test.ts` |
+| 059N-20 | 320 px, police à 200 %, police large, clavier seul, axe | rien de coupé ; boutons d'action jamais fixés | `administration-suspension.spec.ts` |
+
+Non couvert : essai sur appareil et lecteur d'écran ; vrai envoi d'e-mail ; écrans sans JavaScript.
+
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 
 ### 2.1 Référence et nominal

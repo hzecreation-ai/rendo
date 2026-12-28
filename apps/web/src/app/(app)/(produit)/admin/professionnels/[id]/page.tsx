@@ -207,9 +207,10 @@ const SECONDARY_ACTIONS: Record<
 function SecondaryActionLink({ action, id }: { action: SecondaryAction; id: string }) {
   const { text, toPath, variant, Icon } = SECONDARY_ACTIONS[action];
   return (
+    // `flex-wrap` : très agrandi, le texte passe sous l'icône au lieu d'être coupé dans un mot.
     <a
       href={toPath(id)}
-      className={`${buttonClassName({ variant })} flex-auto no-underline @min-[48em]/admin:flex-none`}
+      className={`${buttonClassName({ variant })} flex-auto flex-wrap no-underline @min-[48em]/admin:flex-none`}
     >
       {Icon ? <Icon /> : null}
       {text}

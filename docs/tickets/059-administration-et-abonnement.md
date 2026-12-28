@@ -28,7 +28,7 @@ Ouvrir ton administration avec un code de ton téléphone, voir chaque professio
 | 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | terminé, PR #162 ; CA13 en cours |
 | 059-l | Administration : fiche, historique, journal | écrans (cachés) | M | 059-k ; maquette | terminé, PR #164 |
 | 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | en cours |
-| 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | à faire |
+| 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | en cours |
 | 059-o | Inscription, suppression du compte, « Confidentialité » | textes (cachés) | S | 059-e ; maquette | terminé, PR #165 |
 | 059-p | Page « Conditions de l'abonnement » | page publique | S | textes du PO ; maquette | maquette validée |
 | 059-z | **Rendre visible** : réglages, essais réels, contrôle | tout apparaît | S | tous ; **prix, comptes** | à faire |
