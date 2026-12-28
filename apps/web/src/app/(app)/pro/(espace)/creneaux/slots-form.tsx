@@ -20,6 +20,7 @@ import {
   removePreset,
   formatTimeChoice,
   setAllModes,
+  sortDraftRanges,
   timeChoices,
 } from "@rdv/domain";
 import {
@@ -227,8 +228,9 @@ export function SlotsForm({
   const hasSummary = check.isEmpty || issues.length > 0;
   // Le message reste jusqu'au prochain envoi : rien n'est encore enregistré.
   const isVideoRefused = state.refusedKeys.length > 0 && !clientCheck;
-  const refusedRanges = draft.ranges.filter(
-    (range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key),
+  // Dans l'ordre de la semaine : une plage ajoutée à la main est la dernière du brouillon.
+  const refusedRanges = sortDraftRanges(
+    draft.ranges.filter((range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key)),
   );
   const hasClosedRow = video.isClosed && draft.ranges.some((range) => range.mode === "VIDEO");
 

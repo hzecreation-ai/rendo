@@ -2768,6 +2768,7 @@ Commande : `pnpm test:e2e heures-entieres`.
 | B059-04 | écran d'annulation | aucune heure coupée | idem |
 | B059-05 | propositions et cartes de l'agenda vide, thèmes « Nuit et safran » et « Encre » | comme B059-01 et B059-02 | idem |
 | B059-06 | propositions en police large, 320 px, 100 % et 200 % | rien ne dépasse | `creneaux-sans-visio.spec.ts` |
+| 059R-15 | plages ajoutées à la main (mercredi, puis lundi) et refusées | liens de l'encadré dans l'ordre de la semaine, puis des heures | `creneaux-sans-visio.spec.ts` |
 
 Non couvert : mots coupés de l'écran d'annulation à 320 px et 200 % (connu) ; appareil réel.
 

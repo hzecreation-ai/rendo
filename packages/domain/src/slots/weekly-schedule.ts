@@ -117,7 +117,10 @@ export function parseTimeInput(value: string): number | null {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] ?? 0);
 }
 
-/** Fin d'une plage en secondes : « 24:00 » veut dire minuit, à la fin de la journée (« 00:00 » est le début du jour). */
+/**
+ * Fin d'une plage en secondes : « 24:00 » veut dire minuit, à la fin de la journée (« 00:00 » est le début du
+ * jour).
+ */
 function parseEndInput(value: string): number | null {
   return value.trim() === END_OF_DAY ? MINUTES_PER_DAY * 60 : parseTimeInput(value);
 }
@@ -283,8 +286,9 @@ export function sortDraftRanges(ranges: readonly DraftRange[]): DraftRange[] {
 }
 
 /**
- * Coche une proposition : ajoute ses plages, en visio (CA3) ou dans le mode donné (sur place sans visio, 059-r), sauf
- * celles qui chevaucheraient une plage déjà là (seules les plages aux heures valides comptent) ; `isPartlySkipped` demande le message `preset.kept`.
+ * Coche une proposition : ajoute ses plages, en visio (CA3) ou dans le mode donné (sur place sans visio,
+ * 059-r), sauf celles qui chevaucheraient une plage déjà là (seules les plages aux heures valides comptent) ;
+ * `isPartlySkipped` demande le message `preset.kept`.
  */
 export function applyPreset(
   ranges: readonly DraftRange[],
@@ -310,7 +314,10 @@ export function applyPreset(
   return { ranges: sortDraftRanges([...ranges, ...added]), isPartlySkipped };
 }
 
-/** Décoche une proposition : retire les plages qu'elle a ajoutées et dont les heures n'ont pas changé, quel que soit leur mode. */
+/**
+ * Décoche une proposition : retire les plages qu'elle a ajoutées et dont les heures n'ont pas changé, quel que
+ * soit leur mode.
+ */
 export function removePreset(ranges: readonly DraftRange[], presetId: SlotPresetId): DraftRange[] {
   return ranges.filter((range) => range.presetId !== presetId);
 }
