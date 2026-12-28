@@ -1,6 +1,6 @@
 # Ticket 059-k — Administration : code de vérification et liste des professionnels
 
-- **Statut** : terminé, PR #162 (CA13, formule dans la liste : reste à coder)
+- **Statut** : terminé, PR #162 ; CA13 : revue + QA verte, recette PO acceptée, captures validées, CI à passer
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-f, 059-g ; maquettes validées
@@ -26,7 +26,7 @@ Le porteur entre dans son administration avec un code et voit tous les professio
 
 - [x] CA11 (QA du 059-c) : date d'ouverture atteinte et au moins un compte suspendu **par la date** : la tête de liste l'annonce avec leur **nombre** et la date d'ouverture. Le nombre vient des états déjà calculés pour la liste ; les suspensions à la main n'y comptent pas.
 - [x] CA12 (QA du 059-c, décision 59) : la tête de liste montre les **quatre prix lus, en DH**, par formule et par durée, même si la date est à venir ou si un autre réglage manque. Un prix absent ou illisible est nommé, sans sa valeur. Jamais les consignes.
-- [ ] CA13 (décision 59) : la liste montre la formule du jour à côté de l'état, s'il existe un paiement valable (US-A1, CA1).
+- [x] CA13 (décision 59) : la liste montre la formule du jour à côté de l'état, s'il existe un paiement valable (US-A1, CA1).
 
 ## Fichiers concernés
 - Nouveaux : `apps/web/src/app/(app)/(produit)/admin/` (mise en page, `page.tsx`, `verification/`), `apps/web/src/admin/` (textes en français, vue de la liste, recherche), `apps/web/src/admin-guard-placement.test.ts`
@@ -152,3 +152,36 @@ Essai sur appareil ; vraie application d'authentification et lien `otpauth://` ;
 - **Contre-épreuves**, annulées, `git diff` vide : page de `[slug]` oubliée (1 test unitaire et 2 e2e échouent), avertissement retiré (1), nombre annoncé faux (1).
 - **Ouvert** : CA10, captures à valider par le porteur et suite e2e complète à la CI ; CA13 attend le porteur.
 - **Non vérifié** : comme à la première passe.
+
+## Réalisation de CA13 (28/12/2026)
+Branche `feature/059-k-formule-dans-la-liste`.
+
+- **Fait** : « Avec visio » ou « Sans visio » sous l'échéance, d'après `shownPlan` seul (`professional-list-view.ts`, `professional-list.tsx`). Aucun calcul ni texte nouveau (`admin.plan.*`).
+- **Règles** : formule du jour seulement, sans le changement à venir, qui se lit sur la fiche ; rien sans paiement valable ; rien pour un compte en suppression, même payé, comme l'échéance et comme la fiche. En grâce : échéance, formule, puis suspension, dans l'ordre de la fiche.
+- **Cas à connaître** : payé « Sans visio » pendant l'essai, le compte montre « Avec visio » jusqu'à la fin de l'essai, car la visio y est comprise.
+- **Maquette** : conforme (partie 5 bis). La grâce après un paiement n'y est pas dessinée.
+- **Comment tester** : `docs/tests.md`, 7.104. Captures : `captures-059k.spec.ts`, avec `-g CA13`.
+- **Contre-épreuves**, annulées : lire `status.plan` ; montrer la formule en suppression. Chacune fait échouer des tests.
+- **Reste** : revue + QA, recette PO, captures à valider par le porteur, suite e2e complète à la CI. Non vérifié sur appareil.
+
+## Revue + QA de CA13 (28/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant, important ni mineur.
+
+- **Même formule que la fiche** : ✅ dix comptes comparés dans le navigateur, un par situation (essai, essai payé, avec visio, sans visio, visio activée, paiement annulé, grâce, impayé, suspendu à la main, en suppression) ; comptes suivis par les vraies actions, au début et à la fin de chaque jour, changement à venir compris. Avant l'ouverture : aucune formule des deux côtés.
+- **Requêtes** : ✅ quatre pour toute la liste, test existant ; `packages/db` n'est pas modifié.
+- **Rien d'autre n'a changé** : ✅ un champ et une ligne de texte ; ordre, recherche, états, dates et tête de liste inchangés.
+- **Données** : ✅ un seul champ de plus au navigateur, « Avec visio », « Sans visio » ou rien ; aucune donnée de client.
+- **Accessibilité** : ✅ le nom du lien contient la formule, séparée de l'échéance ; 320 px, police à 200 %, police large ; axe sans défaut bloquant.
+- **Maquette et textes** : ✅ conformes (partie 5 bis ; avis du PO, partie 6). Captures téléphone, ordinateur et 320 px à 200 % regardées : rien de coupé.
+- **Tests lancés** : `administration.spec.ts` en entier, 64 réussis ; `administration-fiche.spec.ts`, 56 réussis ; aucun saut, aucune relance. `pnpm check` : vert, 3 992 réussis, aucun sauté.
+- **Tests ajoutés** (`administration.spec.ts`) : visio activée, comparaison avec la fiche, nom du lien.
+- **Contre-épreuves**, annulées : lire `status.plan` (10 tests échouent) ; formule montrée en suppression (2) ; formule déduite de la visio ouverte (3) ; formule masquée au lecteur d'écran (1 e2e).
+- **Reste** : recette PO, captures à valider par le porteur, suite e2e complète à la CI.
+- **Non vérifié** : appareil réel, vrai lecteur d'écran.
+
+## Recette PO, CA13 (28/12/2026)
+**Accepté**, sur dossier (captures téléphone, ordinateur, 320 px police à 200 % ; code). Formule en texte sous l'échéance, conforme à US-A1 (CA1) et à la maquette, partie 5 bis. Confirmé : ordre échéance, formule, suspension ; rien pour un compte en suppression ; un compte payé « Sans visio » pendant son essai montre « Avec visio » jusqu'à la fin de l'essai, le changement à venir se lisant sur la fiche. Ce dernier cas est jugé sur le code, sans capture. Aucun texte nouveau.
+
+## Validation du porteur, CA13
+2026-12-28 : captures validées (« Valider 059-k »).
