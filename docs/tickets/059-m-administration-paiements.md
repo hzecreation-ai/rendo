@@ -1,6 +1,6 @@
 # Ticket 059-m — Administration : noter un paiement, annuler une ligne
 
-- **Statut** : à faire
+- **Statut** : codé, à passer en revue + QA, puis recette PO ; captures (CA12) à valider par le porteur
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-d, 059-l ; maquettes validées
@@ -12,26 +12,26 @@
 Le porteur note un paiement ou corrige une erreur, en voyant l'effet **avant** d'enregistrer.
 
 ## Critères d'acceptation
-- [ ] CA1 : formulaire : durée (1 mois ou 1 an), montant en DH, moyen, date de réception (aujourd'hui par défaut), note facultative avec son aide.
-- [ ] CA2 : montant prérempli avec le prix de la durée choisie, modifiable. Montant modifié à la main : changer la durée ne l'écrase pas.
-- [ ] CA3 : aperçu calculé par le serveur : échéance avant et après, état. Suspendu à la main : `admin.payment.manualWarning`. Échéance encore dépassée après le paiement : l'état affiché le montre.
-- [ ] CA4 : erreurs `admin.payment.error.*` à côté du champ ; la saisie reste.
-- [ ] CA5 : double appui : un paiement, un e-mail.
-- [ ] CA6 : réservations rouvertes aussitôt si l'état le permet : le lien du professionnel montre à nouveau ses créneaux.
-- [ ] CA7 : e-mail « paiement reçu » envoyé après l'enregistrement. Échec : le paiement reste noté, l'échec se voit dans la fiche.
-- [ ] CA8 : « Annuler cette ligne » seulement sur la dernière ligne non annulée. Motif obligatoire, résultat montré avant, avec `admin.cancelEntry.suspends` si le compte se ferme. Aucun e-mail.
-- [ ] CA9 : la situation a changé depuis l'affichage : rien n'est enregistré, l'écran montre la nouvelle situation.
-- [ ] CA10 : code de plus de 15 minutes : nouvelle vérification, puis retour au formulaire.
-- [ ] CA11 : actions absentes avant l'ouverture et pour un compte en suppression, et refusées par le serveur.
+- [x] CA1 : formulaire : durée (1 mois ou 1 an), montant en DH, moyen, date de réception (aujourd'hui par défaut), note facultative avec son aide.
+- [x] CA2 : montant prérempli avec le prix de la durée choisie, modifiable. Montant modifié à la main : changer la durée ne l'écrase pas.
+- [x] CA3 : aperçu calculé par le serveur : échéance avant et après, état. Suspendu à la main : `admin.payment.manualWarning`. Échéance encore dépassée après le paiement : l'état affiché le montre.
+- [x] CA4 : erreurs `admin.payment.error.*` à côté du champ ; la saisie reste.
+- [x] CA5 : double appui : un paiement, un e-mail.
+- [x] CA6 : réservations rouvertes aussitôt si l'état le permet : le lien du professionnel montre à nouveau ses créneaux.
+- [x] CA7 : e-mail « paiement reçu » envoyé après l'enregistrement. Échec : le paiement reste noté, l'échec se voit dans la fiche.
+- [x] CA8 : « Annuler cette ligne » seulement sur la dernière ligne non annulée. Motif obligatoire, résultat montré avant, avec `admin.cancelEntry.suspends` si le compte se ferme. Aucun e-mail.
+- [x] CA9 : la situation a changé depuis l'affichage : rien n'est enregistré, l'écran montre la nouvelle situation.
+- [x] CA10 : code de plus de 15 minutes : nouvelle vérification, puis retour au formulaire.
+- [x] CA11 : actions absentes avant l'ouverture et pour un compte en suppression, et refusées par le serveur.
 - [ ] CA12 : suite complète verte ; captures validées par le porteur.
 
-- [ ] CA13 (décision 59 ; textes : avis du PO sur les deux formules, parties 2.3 et 6) : choix de la formule en premier, « Sans visio » ou « Avec visio », obligatoire et **sans présélection**. Le montant se préremplit une fois formule et durée choisies ; la règle de CA2 vaut pour les deux.
-- [ ] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
-- [ ] CA15 : montant au-delà de 100 000 DH (`MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, 059-c et 059-q) : erreur à côté du champ, rien n'est enregistré. Texte : avis du PO sur les deux formules, partie 6.
-- [ ] CA16 : « Annuler cette ligne » marche aussi sur « Visio activée », avec `admin.cancelEntry.dueUnchanged` et, si la visio ferme, `.videoCloses`.
-- [ ] CA17 : ni la formule, ni la durée, ni le moyen ne sont cochés d’avance ; oubliés, une erreur s’affiche à côté du champ et rien n’est enregistré (`admin.payment.error.plan`, `.duration`, `.method` ; avis du PO sur les deux formules, partie 6).
-- [ ] CA18 : écran d'annulation : `admin.cancelEntry.emailMayFollow` si, après l'annulation, le compte est en grâce, suspendu pour impayé ou à 7 jours ou moins de l'échéance (PO, recette du 059-h).
-- [ ] CA19 : note et motifs de 500 caractères au plus, contrôlés par le serveur, saisie gardée (`admin.error.textTooLong`).
+- [x] CA13 (décision 59 ; textes : avis du PO sur les deux formules, parties 2.3 et 6) : choix de la formule en premier, « Sans visio » ou « Avec visio », obligatoire et **sans présélection**. Le montant se préremplit une fois formule et durée choisies ; la règle de CA2 vaut pour les deux.
+- [x] CA14 : l'aperçu montre la formule après l'action et son prochain changement ; `admin.payment.videoCloses` si la visio ferme dès l'enregistrement. L'e-mail « paiement reçu » reçoit la phrase de formule qui correspond, choisie après l'enregistrement.
+- [x] CA15 : montant au-delà de 100 000 DH (`MAX_SUBSCRIPTION_AMOUNT_CENTIMES`, 059-c et 059-q) : erreur à côté du champ, rien n'est enregistré. Texte : avis du PO sur les deux formules, partie 6.
+- [x] CA16 : « Annuler cette ligne » marche aussi sur « Visio activée », avec `admin.cancelEntry.dueUnchanged` et, si la visio ferme, `.videoCloses`.
+- [x] CA17 : ni la formule, ni la durée, ni le moyen ne sont cochés d’avance ; oubliés, une erreur s’affiche à côté du champ et rien n’est enregistré (`admin.payment.error.plan`, `.duration`, `.method` ; avis du PO sur les deux formules, partie 6).
+- [x] CA18 : écran d'annulation : `admin.cancelEntry.emailMayFollow` si, après l'annulation, le compte est en grâce, suspendu pour impayé ou à 7 jours ou moins de l'échéance (PO, recette du 059-h).
+- [x] CA19 : note et motifs de 500 caractères au plus, contrôlés par le serveur, saisie gardée (`admin.error.textTooLong`).
 
 ## Fichiers concernés
 - `apps/web/src/app/(app)/(produit)/admin/professionnels/[id]/` : `paiement/`, `annuler/`, `actions.ts`
@@ -45,8 +45,8 @@ L'exemple de US-A5 de bout en bout ; paiement pendant l'essai, la grâce, après
 Chaque action appelle `requireAdmin` avec le contrôle des 15 minutes. Captures : montant remplacé par « [prix] », jamais de coordonnées bancaires.
 
 ## Conditions de vérification
-- [ ] Téléphone et ordinateur, police à 200 %, clavier
-- [ ] Montant avec virgule, très grand, vide
+- [x] Téléphone et ordinateur, police à 200 %, clavier
+- [x] Montant avec virgule, très grand, vide
 
 ## Changement visible
 Oui, au porteur seul. Captures obligatoires.
@@ -70,3 +70,23 @@ Aucune. Factures hors de l'appli : décision 58.2.
   - textes libres : 500 caractères au plus pour la note et les motifs, contrôlés par le serveur ; texte d'erreur à écrire par le PO ;
   - CA5 : le second envoi d'une annulation est refusé par `ALREADY_VOIDED` : montrer la fiche à jour, pas une erreur.
 - 2026-12-28, PO (recette du 059-l) : à l'annulation d'une activation, `admin.cancelEntry.videoCloses` seulement si la visio ferme vraiment aussitôt ; pas si l'essai ou une période avec visio la garde ouverte.
+
+## Réalisation (2026-12-28)
+- **Effet montré** : l'écran renvoie l'empreinte de la situation avant et après (`getShownEffectKey`). `forAdmin` la compare sous le verrou, une fois le double envoi reconnu, et refuse par `SITUATION_CHANGED`. Obligatoire pour les quatre actions qui changent l'échéance ou la formule ; le 059-n la reprend pour la prolongation et l'activation de la visio.
+- **Textes libres** : `cleanSubscriptionText` et `SUBSCRIPTION_TEXT_MAX_LENGTH`, contrôlés à l'écran et de nouveau par `forAdmin` (`TEXT_TOO_LONG`).
+- **Pièces communes pour le 059-n** : `action-flow.ts` (refus), `action-state.ts`, `action-form.tsx` (aperçu, code redemandé, envoi), `choice-field.tsx`, `action-bar.tsx`, `action-result-notice.tsx`.
+- **Aperçu** : demandé au serveur à chaque choix. Envoyé avant son arrivée, le formulaire le montre et n'enregistre rien.
+- **Double envoi** : une clé par affichage. Réponse perdue puis renvoi : le premier paiement est reconnu. Retour en arrière puis même saisie : un second paiement.
+- **Écran ouvert sur une action devenue impossible** (compte en suppression, abonnement fermé, ligne plus annulable) : retour à la fiche avec `admin.error.changed`.
+- **Code de plus de 15 minutes** : demandé dans l'écran. Une fois accepté, la saisie revient et le porteur appuie de nouveau : rien ne part seul.
+- Aucune migration.
+
+Défaut trouvé par les tests de bout en bout et corrigé : après un envoi sans réponse, le formulaire portait deux clés ; le renvoi n'était pas reconnu et l'écran disait à tort que la situation avait changé.
+
+À regarder en QA et en recette :
+- au téléphone, l'aperçu est sous la barre fixée : il faut faire défiler pour le voir avant d'enregistrer (comme la maquette) ;
+- `admin.cancelEntry.emailMayFollow` est dans un encadré d'information, absent de la maquette ;
+- montant à plus de deux décimales ou illisible : « Indiquez un montant supérieur à 0. », faute de texte propre ;
+- sans JavaScript, le nouveau code fait perdre la saisie.
+
+Tests : `docs/tests.md`, partie 7.102.
