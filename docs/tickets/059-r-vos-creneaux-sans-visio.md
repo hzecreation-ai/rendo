@@ -1,6 +1,6 @@
 # Ticket 059-r — « Vos créneaux » sans visio
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; PR #174, CI finale à passer
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-e, 059-j, 059-q ; maquette validée (P3 sans visio, bandeaux)
@@ -162,3 +162,40 @@ Faite sur dossier : captures fr et ar, téléphone et ordinateur, 320 px et 200 
 - Encadré : un lien par plage refusée, dans l'ordre de la semaine, vers son bouton.
 - Écart de la corbeille noté dans la maquette `p3-sans-visio.md` ; défaut mineur 3 de la QA corrigé (commentaires de `weekly-schedule.ts`).
 - BUG-059 créé, non corrigé ici.
+
+## Vérification des corrections (28/12/2026)
+
+**Verdict : vert** (commit `ac0a2ed`). Aucun défaut bloquant ni important.
+
+- **Sous chaque plage refusée** : ✅ le texte, avec son icône ; il décrit le bouton « Passer sur place ».
+- **Encadré** : ✅ un lien par plage refusée, à la souris et au clavier, vers le bon bouton. Vérifié avec trois plages, dont deux le même jour.
+- **Disparition** : ✅ plage passée sur place, retirée, ou « Tout sur place ». Retirer celle du dessus ne décale rien.
+- **Textes** : ✅ les deux clés identiques au tableau du PO, en français et en arabe, aux espaces insécables près.
+- **Sans JavaScript** : ✅ texte présent, lien ordinaire vers le bouton, second envoi refusé de même.
+- **Mise en page** : ✅ axe, 320 px à 200 %, français et arabe ; capture 05 refaite et regardée dans les trois thèmes.
+- **Avec la visio** : ✅ P3 inchangé, `vos-creneaux` non modifié et vert.
+- **BUG-059** : ✅ fiche claire et reproductible ; gravité mineure juste.
+
+| Commande | Résultat |
+|---|---|
+| Tests unitaires et d'intégration touchés (`domain`, `web`, `i18n`) | 392, 63 et 279 réussis |
+| e2e `creneaux-sans-visio` et `captures-059r` (sans les captures 320 px) | 54 réussis, dont 2 essais ajoutés |
+| e2e `vos-creneaux` | 126 réussis, 2 sautés |
+
+**Contre-épreuves**, site reconstruit, toutes rouges puis annulées : texte non relié au bouton ; tous les liens vers la première plage ; texte et lien gardés après « Passer sur place ».
+
+**Mineur, non bloquant**
+1. L'ordre des liens n'est pas toujours celui de la semaine, contrairement à la note de correction : une plage ajoutée à la main vient en dernier (mesuré : « Mercredi », puis « Lundi »). Chaque lien mène quand même au bon bouton.
+2. `weekly-schedule.ts`, commentaire d'`applyPreset` : une ligne dépasse encore 110 colonnes.
+
+**Non vérifié** : `pnpm check` après la correction et la fusion de `develop` (à la CI), appareil réel, lecteur d'écran.
+
+### Recette PO, verdict final (2026-12-28) : accepté
+Captures 05 refaites, vues dans le thème Argile (fr et ar, téléphone et ordinateur). `videoRange` et `videoRangeLink` sont identiques aux textes demandés, en fr et en ar. « Samedi » a sa majuscule, les heures arabes se lisent de gauche à droite, rien n'est coupé.
+
+**Écarts acceptés**
+1. Sur ordinateur, le texte est sous la ligne entière : il reste dans le cadre de la plage, donc sans ambiguïté.
+2. Après « Passer sur place », la phrase générale de l'encadré reste jusqu'au prochain envoi : elle reste vraie, rien n'est encore enregistré, et elle rappelle d'enregistrer. Le lien et le texte de la plage disparaissent.
+
+### Validation du porteur (2026-12-28)
+Captures validées (« Valider 059-r »). Les deux remarques mineures de la dernière vérification (ordre des liens, commentaire trop long) sont traitées avec BUG-059.

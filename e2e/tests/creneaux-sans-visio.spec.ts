@@ -722,6 +722,12 @@ test(
       await expect(plain.locator("main [role=alert]"), `envoi ${attempt}`).toContainText(TEXT.fr.refused);
       await expect(closedRows(plain)).toHaveCount(2);
       await expect(closedRows(plain).nth(1).locator("bdi")).toHaveText(/^9\sh\s–\s11\sh$/);
+      // La plage en cause seule porte le texte ; son lien est une ancre ordinaire vers son bouton.
+      await expect(mainText(plain, TEXT.fr.refusedRange)).toHaveCount(1);
+      const move = closedRows(plain).nth(1).getByRole("button").first();
+      await expect(move).toHaveAccessibleDescription(TEXT.fr.refusedRange);
+      const link = plain.locator("main [role=alert]").getByRole("link");
+      await expect(link).toHaveAttribute("href", `#${await move.getAttribute("id")}`);
       expect(savedWeek(slug), `envoi ${attempt}`).toEqual(before);
     }
     changePlan(slug, "WITH_VIDEO");
@@ -890,6 +896,74 @@ for (const [locale, project] of [
       expect(await blockingAxeViolations(page)).toEqual([]);
       await link.click();
       await expect(closedRows(page).getByRole("button").first()).toBeFocused();
+    },
+  );
+}
+
+for (const [locale, project] of [
+  ["fr", "chromium-desktop"],
+  ["ar", "webkit-phone"],
+] as const) {
+  test(
+    `${locale} : plusieurs plages refusées, deux le même jour : chacune garde son texte et son lien quand une autre est retirée ou passée sur place (CA3)`,
+    allOn(project),
+    async ({ page, baseURL }) => {
+      const text = TEXT[locale];
+      const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
+      const afternoon = { start: "14:00", end: "18:00", mode: "VIDEO" } as const;
+      setWeek(slug, [
+        MONDAY_VIDEO,
+        { weekday: 1, ...afternoon },
+        TUESDAY_VIDEO,
+        { weekday: 3, ...afternoon },
+      ]);
+      await openSlots(page);
+      const ends = page.locator('select[name^="end."]');
+      await ends.nth(0).selectOption("11:00");
+      await ends.nth(1).selectOption("17:00");
+      await ends.nth(3).selectOption("16:00");
+      payWithoutVideo(slug);
+      await button(page, locale, "save").click();
+
+      const links = page.locator("main [role=alert]").getByRole("link");
+      const refused = closedRows(page).filter({ hasText: text.refusedRange });
+      const expectRefused = async (hours: readonly RegExp[]) => {
+        await expect(refused).toHaveCount(hours.length);
+        await expect(links).toHaveCount(hours.length);
+        for (const [index, pattern] of hours.entries()) {
+          await expect(refused.nth(index).locator("bdi")).toHaveText(pattern);
+          await expect(links.nth(index)).toHaveText(pattern);
+          await links.nth(index).click();
+          const move = refused.nth(index).getByRole("button").first();
+          await expect(move).toBeFocused();
+          await expect(move).toHaveText(text.toInPerson);
+          await expect(move).toHaveAccessibleDescription(text.refusedRange);
+        }
+        await expect(page.locator("main [data-closed-range] button[aria-describedby]")).toHaveCount(
+          hours.length,
+        );
+      };
+      const [morning, lateAfternoon, wednesday] = [/11(:00|\sh)/, /17(:00|\sh)/, /16(:00|\sh)/];
+      await expectRefused([morning, lateAfternoon, wednesday]);
+      expect(await blockingAxeViolations(page)).toEqual([]);
+
+      // Celle du dessus est retirée : les suivantes gardent les leurs, sans décalage.
+      await refused.first().getByRole("button").last().click();
+      await expectRefused([lateAfternoon, wednesday]);
+      await refused.first().getByRole("button").first().click();
+      await expect(page.locator('main select[name^="end."]')).toHaveCount(1);
+      await expect(page.locator("main select[aria-describedby]")).toHaveCount(0);
+      await expectRefused([wednesday]);
+      // « Tout sur place » : plus rien à signaler.
+      await button(page, locale, "allModes.inPerson").click();
+      await expect(links).toHaveCount(0);
+      await expect(mainText(page, text.refusedRange)).toHaveCount(0);
+      await save(page, locale);
+      expect(savedWeek(slug)).toEqual([
+        "1 14:00-17:00 IN_PERSON",
+        "2 09:00-12:00 IN_PERSON",
+        "3 14:00-16:00 IN_PERSON",
+      ]);
     },
   );
 }
