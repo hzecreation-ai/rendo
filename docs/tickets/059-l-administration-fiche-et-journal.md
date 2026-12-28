@@ -1,6 +1,6 @@
 # Ticket 059-l — Administration : fiche d'un professionnel, historique et journal
 
-- **Statut** : en revue
+- **Statut** : revue + QA verte, recette PO acceptée ; captures (CA9) à valider par le porteur
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-k ; maquettes validées
@@ -91,7 +91,7 @@ Aucune.
 - **Historique et journal** : « Paiement · 1 mois · sans visio » ; « Visio activée », « Sans visio → Avec visio » et le motif ; annulation : « Avec visio → Sans visio ».
 - **Journal** : colonne de l'action élargie, pour que le nouveau libellé tienne sur une ligne.
 
-**Choix à confirmer en recette PO**
+**Choix confirmés en recette PO**
 - Sans paiement valable, la formule ne s'affiche que pendant l'essai : rien en grâce, suspendu (à la main compris, même pendant les 30 jours), ni avant l'ouverture. Rien non plus pour un compte en suppression, comme l'échéance.
 - Suspendu pour impayé après un paiement : la dernière formule payée reste affichée.
 - L'historique d'une activation montre aussi « Sans visio → Avec visio » (avis du PO, partie 6) ; la planche A3-o ne le dessine pas.
@@ -112,7 +112,7 @@ Aucune.
 - CA7 : ✅ 10 000 actions, 73 par date, parcourues dans les deux sens : ni trou ni doublon en descendant, malgré une action ajoutée et un compte effacé en route. En remontant, la première page reste pleine et peut répéter des lignes : choix voulu. Quatre requêtes par page, 7 ms en moyenne, 14 ms au plus, en base sur le poste. Repère inventé : première page.
 - CA8 : ✅ réponse entière relue.
 - CA9 : ⚠️ ouvert : captures au porteur, suite e2e complète à la CI.
-- CA10 : pas codé, attend le porteur. Une « Visio activée » présente dans les données s'affiche, libellé seul.
+- CA10 : pas codé à cette passe (voir la seconde). Une « Visio activée » présente dans les données s'affiche, libellé seul.
 
 ### Accès
 ✅ Sans le bon compte, chaque page et ses données de navigation répondent comme une adresse inconnue, que la fiche existe ou non. Code de plus de 2 heures : écran du code, sans donnée. Rien d'exploitable trouvé dans le diff ni dans les messages de commit.
@@ -173,10 +173,14 @@ Treize, annulées, `git diff` vide sur le code ; chacune fait échouer au moins 
 ### Non vérifié
 Essai sur appareil ; lecteur d'écran ; écrans « illisible », relus sans test.
 
-## Recette PO (28/12/2026) : acceptée avec quatre corrections de texte, **à faire**
-1. admin.record.languages.fr / .ar : « Français » / « Arabe » (hors des textes comparés aux traductions).
-2. admin.record.phoneUnverified : « Pas encore vérifié », à côté du numéro ; rien si vérifié.
-3. admin.record.emailUnconfirmed (OUTCOME_UNKNOWN) : « Envoi d'e-mail non confirmé le {date} : {email}. Il est peut-être parti. » Sans date, retirer « le {date} ». emailFailed réservé à FAILED.
-4. Ligne annulée seulement : date de saisie = admin.history.recordedOn « Noté le {date} », avant « Annulé le {date} ».
-
-Phrase à écrire ici une fois les corrections faites : « 2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes). Corrections demandées et faites : langue "Arabe", numéro "Pas encore vérifié", envoi d'e-mail non confirmé distinct d'un échec, "Noté le" sur une ligne annulée. Prolongation sans durée pour un compte effacé et "Annulé le {date}" confirmés. CA10 (formules) reste à recetter après l'accord du porteur. »
+## Recette PO (28/12/2026) : **acceptée**
+2026-12-28, PO : **accepté**, sur dossier (captures téléphone et ordinateur, textes lus dans le code).
+- Corrections demandées et faites : langue « Arabe », numéro « Pas encore vérifié », envoi d'e-mail non confirmé distinct d'un échec, « Noté le » sur une ligne annulée.
+- CA10 (formules) : textes conformes à l'avis sur les deux formules, partie 6.
+- Confirmé : sans paiement valable, la formule ne s'affiche que dans l'état Essai (rien en grâce, ni suspendu, à la main compris).
+- Confirmé : suspendu pour impayé après un paiement, la formule de la dernière période reste affichée, activation de la visio comprise.
+- Confirmé : compte en suppression, aucune formule dans la situation ; l'historique garde celle des paiements.
+- Confirmé : « Sans visio → Avec visio » dans l'historique d'une activation, « Avec visio → Sans visio » à son annulation. L'avis l'emporte sur la planche A3-o.
+- Confirmé : visio activée alors qu'elle est encore ouverte (essai, ou période avec visio, suivi d'une période « Sans visio » déjà payée) : « Sans visio → Avec visio » reste, et l'inverse à l'annulation. La ligne dit la formule des jours payés, pas l'ouverture de la visio ce jour-là, que donne la situation.
+- Confirmé : compte effacé, « Ligne annulée » sans la formule et « Prolongation » sans la durée ; « Annulé le {date} » dans l'étiquette.
+- Sans capture, jugés sur le code : suspendu pour impayé ou en grâce après un paiement, annulation d'une activation pour un compte effacé.
