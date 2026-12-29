@@ -8,6 +8,7 @@ import {
   type ProfessionalTheme,
   readJson,
   runSql,
+  uniqueMobile,
 } from "./helpers/database";
 import { horizontalOverflow, signIn, useOwnClientIp } from "./helpers/pro-login";
 import {
@@ -402,10 +403,10 @@ test("le client réserve par le lien : « Nouveau rendez-vous », sans son numé
   });
   const endpoint = fakeEndpoint();
   addPushSubscription(slug, endpoint);
-  const digits = String(10_000_000 + Math.floor(Math.random() * 89_999_999));
   await page.goto(`/${slug}/reserver?creneau=${when.startsAt.toISOString().slice(0, 16)}Z`);
   await page.getByLabel("Votre nom", { exact: true }).fill("Salma Idrissi");
-  await page.getByLabel("Votre numéro WhatsApp", { exact: true }).fill(`06${digits}`);
+  const phone = uniqueMobile();
+  await page.getByLabel("Votre numéro WhatsApp", { exact: true }).fill(phone);
   await page.getByRole("button", { name: "Réserver" }).click();
   await expect(page).toHaveURL(`/${slug}/merci`, { timeout: 15_000 });
 
@@ -416,7 +417,7 @@ test("le client réserve par le lien : « Nouveau rendez-vous », sans son numé
     url: `/pro/rendez-vous/${appointmentIdOfSlug(slug)}`,
     lang: "fr",
   });
-  expect(JSON.stringify(push)).not.toContain(digits);
+  expect(JSON.stringify(push)).not.toContain(phone.slice("+2126".length));
   await page.waitForTimeout(1_500);
   expect(sentPushesTo(endpoint)).toHaveLength(1);
 });

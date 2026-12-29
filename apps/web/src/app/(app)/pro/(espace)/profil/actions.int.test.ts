@@ -1,6 +1,6 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
+import { createMigratedTestDatabase, dropTestDatabase, uniquePhone } from "@rdv/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileFormState } from "../../../../../pro-profile/profile-flow";
 import { requireProfileStep } from "../../../../../server/pro-guard";
@@ -67,7 +67,6 @@ beforeEach(() => {
   vi.stubEnv("PRO_WHATSAPP_LOGIN_VISIBLE", "false");
 });
 
-const uniquePhone = () => `+21266${String(randomInt(1_000_000, 9_999_999))}`;
 const typed = (e164: string) => `0${e164.slice(4)}`;
 const EMPTY: ProfileFormState = {
   values: { displayName: "", profession: "", phone: "" },

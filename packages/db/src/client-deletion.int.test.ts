@@ -5,7 +5,7 @@ import { createDbClient } from "./client";
 import { RecordNotFoundError, UpcomingAppointmentsChangedError } from "./errors";
 import type { Client, Professional } from "./generated/prisma/client";
 import { type ProfessionalScope, forProfessional } from "./professional-scope";
-import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData, uniquePhone } from "./testing";
 
 // Ticket 035 : le professionnel supprime un client depuis sa fiche (P8). Une seule transaction ; rendez-vous à venir
 // supprimés sans message (décision 50) ; créneaux libérés ; liens personnels morts ; compteurs gardés ; compte du
@@ -23,11 +23,6 @@ const at = (hoursFromNow: number) => new Date(NOW.getTime() + hoursFromNow * HOU
 let pro: Professional;
 let scope: ProfessionalScope;
 let client: Client;
-
-/** Un numéro marocain unique par test (la base est partagée). */
-function uniquePhone(): string {
-  return `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
-}
 
 beforeEach(async () => {
   pro = await createTestProfessional(db, { displayName: "Professionnel 035" });

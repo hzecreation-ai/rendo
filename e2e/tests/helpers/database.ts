@@ -34,24 +34,50 @@ export function runSql(sql: string): void {
 export type ProfessionalTheme = "CLAY" | "NIGHT_SAFFRON" | "INK";
 
 /**
- * Mobile marocain fictif (préfixe 061), différent à chaque appel (les tests lancés en parallèle partagent la base).
- * Le hasard seul finit par redonner un numéro (BUG-050) : chaque numéro est réservé par un fichier vide à son nom, à côté
- * des faux messages WhatsApp ; un numéro déjà réservé, même par un autre processus, est tiré de nouveau.
+ * Valeur jamais rendue deux fois, même par un autre processus ou un lancement précédent (la base des tests garde ses
+ * données). Le hasard seul finit par redonner une valeur (BUG-050, BUG-060) : chacune est réservée par un fichier vide
+ * à son nom, à côté des faux messages WhatsApp ; si elle est déjà prise, on essaie la suivante.
  */
-export function uniqueMobile(): string {
+function reserveUnique(count: number, format: (index: number) => string): string {
   const outbox = process.env.E2E_WHATSAPP_OUTBOX_DIR;
   if (!outbox) throw new Error("E2E_WHATSAPP_OUTBOX_DIR n'est pas posée (voir playwright.config.ts).");
   const reserved = `${outbox}-numeros`;
   mkdirSync(reserved, { recursive: true });
-  for (;;) {
-    const phone = `+21261${String(randomInt(1_000_000, 9_999_999))}`;
+  const start = randomInt(count);
+  for (let step = 0; step < count; step += 1) {
+    const value = format((start + step) % count);
     try {
-      writeFileSync(path.join(reserved, phone.slice(1)), "", { flag: "wx" });
-      return phone;
+      writeFileSync(path.join(reserved, value.replace("+", "")), "", { flag: "wx" });
+      return value;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
     }
   }
+  throw new Error(`Plus de valeur unique : vider le dossier ${path.basename(reserved)}.`);
+}
+
+/** Mobile marocain fictif, différent à chaque appel. Préfixe 068 : aucun numéro fixe des tests ne le porte. */
+export function uniqueMobile(): string {
+  return reserveUnique(10_000_000, (index) => `+21268${String(index).padStart(7, "0")}`);
+}
+
+/** Le même, tel qu'on le lit à l'écran du client (« +212 6 80 12 34 56 »), et au format enregistré. */
+export function uniqueSpacedMobile(): { typed: string; e164: string } {
+  const e164 = uniqueMobile();
+  return { typed: e164.replace(/^(\+212)(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "$1 $2 $3 $4 $5 $6"), e164 };
+}
+
+/** Numéro canadien fictif, différent à chaque appel (« +1 514 555 1234 »). */
+export function uniqueCanadianPhone(): string {
+  return reserveUnique(9_000, (index) => `+1514555${1_000 + index}`).replace(
+    /^(\+1)(514)(555)(\d{4})$/,
+    "$1 $2 $3 $4",
+  );
+}
+
+/** Adresse IP fictive, différente à chaque appel (en-tête `X-Forwarded-For`). */
+export function uniqueClientIp(): string {
+  return reserveUnique(256 ** 3, (index) => `10.${index >> 16}.${(index >> 8) & 255}.${index & 255}`);
 }
 
 /**

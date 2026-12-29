@@ -20,6 +20,7 @@ import {
   testExtensionData,
   testPaymentData,
   testVideoActivationData,
+  uniquePhone,
 } from "./testing";
 import { verificationIdentifierHasher } from "./verification-identifier";
 
@@ -52,10 +53,6 @@ const hashIdentifier = verificationIdentifierHasher({ BETTER_AUTH_SECRET: "secre
 let pro: Professional;
 let scope: ProfessionalScope;
 let client: Client;
-
-function uniquePhone(): string {
-  return `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
-}
 
 beforeEach(async () => {
   pro = await createTestProfessional(db, { displayName: "Professionnel 036" });
@@ -636,7 +633,7 @@ describe("eraseDueAccountsForJob (ticket 036, CA4 et CA5, horloge simulée)", ()
   });
 
   it("CA5 : après l'effacement, la même adresse et le même numéro créent un compte neuf, sans donnée ancienne", async () => {
-    const declaredPhone = `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+    const declaredPhone = uniquePhone();
     await db.professional.update({ where: { id: pro.id }, data: { declaredPhoneE164: declaredPhone } });
     const { email } = await db.user.findUniqueOrThrow({ where: { id: pro.userId } });
     await appointmentAt(-60 * 24);

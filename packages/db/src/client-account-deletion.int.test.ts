@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type DbClient, createDbClient } from "./client";
 import { syncClientAccountLinks } from "./client-account";
@@ -11,6 +11,7 @@ import {
   dropTestDatabase,
   refuseUserDeletion,
   testAppointmentData,
+  uniquePhone,
 } from "./testing";
 import { verificationIdentifierHasher } from "./verification-identifier";
 
@@ -35,9 +36,6 @@ afterAll(async () => {
 
 const hashIdentifier = verificationIdentifierHasher({ BETTER_AUTH_SECRET: "secret-de-test-027c" }).hash;
 const STARTS_AT = new Date("2031-06-02T10:00:00Z");
-
-/** Mobile marocain fictif, différent à chaque appel. */
-const uniquePhone = () => `+21266${String(randomInt(1_000_000, 9_999_999))}`;
 
 /** Compte client ouvert par un code WhatsApp (numéro prouvé), avec une session. */
 async function provenClientAccount(phone: string) {

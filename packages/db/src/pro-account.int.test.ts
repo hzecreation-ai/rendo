@@ -12,6 +12,7 @@ import {
   saveProfessionalProfile,
 } from "./pro-account";
 import { findProfessionalBySlug } from "./public-lookups";
+import { uniquePhone } from "./testing";
 
 // Ticket 009 (CA4, CA5, CA6 ter, CA6 quater) : écran P2 côté base, sur la base jetable migrée.
 const db = createDbClient(inject("migratedDatabaseUrl"));
@@ -20,17 +21,11 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-/** Mobile marocain fictif, différent à chaque appel (les tests partagent la même base). */
-function uniqueMobile(): string {
-  return `+2126${String(randomInt(10_000_000, 99_999_999))}`;
-}
-
 /** Lettres seules, pour fabriquer des noms uniques dont on connaît le lien. */
 function uniqueWord(): string {
-  return randomUUID()
-    .replace(/[^a-f]/g, "")
-    .slice(0, 8)
-    .padEnd(8, "x");
+  return uniquePhone()
+    .slice("+212".length)
+    .replace(/\d/g, (digit) => "abcdefghij"[Number(digit)]!);
 }
 
 async function createUser(overrides: { phoneNumber?: string } = {}) {
@@ -46,7 +41,7 @@ async function createUser(overrides: { phoneNumber?: string } = {}) {
 
 const random = (size: number) => randomInt(size);
 
-function profile(displayName: string, declaredPhoneE164 = uniqueMobile()) {
+function profile(displayName: string, declaredPhoneE164 = uniquePhone()) {
   return { displayName, profession: "Coach", declaredPhoneE164, locale: "ar" as const };
 }
 
@@ -103,7 +98,7 @@ describe("contraintes de la base (CA6 quater)", () => {
   it("numéro de connexion : refusé s'il n'est pas vérifié, ou pas au format E.164", async () => {
     await expect(
       db.user.create({
-        data: { name: "", email: `u-${randomUUID()}@example.com`, phoneNumber: uniqueMobile() },
+        data: { name: "", email: `u-${randomUUID()}@example.com`, phoneNumber: uniquePhone() },
       }),
     ).rejects.toThrow();
     await expect(
@@ -159,7 +154,7 @@ describe("création du profil sur P2 (CA4, CA5)", () => {
   it("crée le profil avec son lien, Casablanca, Argile et la langue de l'interface ; numéro seulement déclaré", async () => {
     const user = await createUser();
     const word = uniqueWord();
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const { professional, isCreated } = await saveProfessionalProfile(
       db,
       user.id,
@@ -209,7 +204,7 @@ describe("création du profil sur P2 (CA4, CA5)", () => {
     const user = await createUser();
     const slug = `ancien-${uniqueWord()}`;
     await db.professional.create({ data: { userId: user.id, displayName: "Ancien", profession: "", slug } });
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const { professional, isCreated } = await saveProfessionalProfile(
       db,
       user.id,
@@ -223,7 +218,7 @@ describe("création du profil sur P2 (CA4, CA5)", () => {
 
 describe("unicité du numéro (CA6 ter)", () => {
   it("numéro prouvé par un autre compte : refusé", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     await createUser({ phoneNumber: phone });
     const user = await createUser();
     expect(await isPhoneTakenByAnotherAccount(db, user.id, phone)).toBe(true);
@@ -234,7 +229,7 @@ describe("unicité du numéro (CA6 ter)", () => {
   });
 
   it("numéro déclaré par un autre professionnel : refusé", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     await saveProfessionalProfile(db, (await createUser()).id, profile("Premier", phone), random);
     const second = await createUser();
     await expect(saveProfessionalProfile(db, second.id, profile("Second", phone), random)).rejects.toThrow(
@@ -243,7 +238,7 @@ describe("unicité du numéro (CA6 ter)", () => {
   });
 
   it("le professionnel qui renvoie P2 avec son propre numéro n'est pas refusé", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const user = await createUser();
     await saveProfessionalProfile(db, user.id, profile("Moi", phone), random);
     expect(await isPhoneTakenByAnotherAccount(db, user.id, phone)).toBe(false);
@@ -252,13 +247,13 @@ describe("unicité du numéro (CA6 ter)", () => {
   });
 
   it("son propre numéro prouvé n'est pas « pris par un autre compte »", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const user = await createUser({ phoneNumber: phone });
     expect(await isPhoneTakenByAnotherAccount(db, user.id, phone)).toBe(false);
   });
 
   it("deux enregistrements simultanés du même numéro : un seul passe, l'autre reçoit PhoneTakenError", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const [first, second] = [await createUser(), await createUser()];
     const results = await Promise.allSettled([
       saveProfessionalProfile(db, first.id, profile("Un", phone), random),
@@ -274,7 +269,7 @@ describe("unicité du numéro (CA6 ter)", () => {
 
 describe("lectures", () => {
   it("compte du professionnel : adresse prouvée, numéro prouvé, profil", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     const user = await createUser({ phoneNumber: phone });
     expect(await findProAccountByUserId(db, user.id)).toEqual({
       userName: "",
@@ -304,7 +299,7 @@ describe("lectures", () => {
 
 describe("P2 avec la preuve du numéro (ticket 040-a)", () => {
   it("sans numéro : nom, métier et lien enregistrés ; aucun contrôle « déjà pris » ; numéro déclaré gardé", async () => {
-    const phone = uniqueMobile();
+    const phone = uniquePhone();
     await saveProfessionalProfile(db, (await createUser()).id, profile("Autre", phone), random);
     const user = await createUser();
     const { displayName, profession, locale } = profile("Nadia Sans Numéro");

@@ -85,6 +85,22 @@ export async function createMigratedTestDatabase(serverUrl: string = testDatabas
   return databaseUrl;
 }
 
+let issuedPhones = 0;
+
+/**
+ * Mobile marocain fictif (068 …), unique par construction dans un lancement (BUG-060) : les fichiers de tests
+ * partagent la base, et un numéro tiré au hasard finit par ressortir. Trois chiffres viennent du numéro que Vitest
+ * donne à chaque fichier d'un lancement (`VITEST_WORKER_ID`), quatre d'un compteur propre au fichier. Les numéros fixes des tests
+ * n'utilisent pas le préfixe 068.
+ */
+export function uniquePhone(): string {
+  const file = Number(process.env.VITEST_WORKER_ID);
+  if (!Number.isInteger(file) || file < 1 || file > 999 || issuedPhones > 9_999) {
+    throw new Error("Plus de numéro de test unique : élargir uniquePhone (packages/db/src/testing.ts).");
+  }
+  return `+21268${String(file).padStart(3, "0")}${String(issuedPhones++).padStart(4, "0")}`;
+}
+
 /** Professionnel fictif et son compte, avec des valeurs uniques (les tests partagent la même base). */
 export async function createTestProfessional(
   db: DbClient,

@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   CLIENT_LOGIN_PATH,
@@ -13,6 +13,7 @@ import {
   type ProfessionalTheme,
   readJson,
   runSql,
+  uniqueSpacedMobile,
 } from "./helpers/database";
 import { readLoginCode, useOwnClientIp } from "./helpers/pro-login";
 import { blockingAxeViolations, enlargeText, layoutProblems, singleThemeOf } from "./support/page-checks";
@@ -82,11 +83,7 @@ async function useLocale(context: BrowserContext, baseURL: string | undefined, l
 }
 
 /** Numéro marocain neuf : tel qu'on le lit à l'écran, et au format enregistré. */
-function newPhone(): { typed: string; e164: string } {
-  const digits = String(randomInt(10_000_000, 99_999_999));
-  const typed = `+212 6 ${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4, 6)} ${digits.slice(6)}`;
-  return { typed, e164: typed.replaceAll(" ", "") };
-}
+const newPhone = uniqueSpacedMobile;
 
 function newProfessional(theme: ProfessionalTheme = "CLAY"): string {
   const slug = `e2e-027x-${randomUUID().slice(0, 8)}`;

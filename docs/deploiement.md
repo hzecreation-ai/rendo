@@ -291,6 +291,70 @@ Quand l'administration répond « Trop d'essais », attendre le quart d'heure su
 
 Aucune donnée d'un professionnel ni d'un client n'est touchée. Téléphone et codes de secours perdus : refaire la mise en place avec `ADMIN_SETUP_ALLOWED`, puis retirer ce réglage. **Téléphone perdu ou volé : faire les étapes 1 à 3 avant de poser `ADMIN_SETUP_ALLOWED`.** Requêtes essayées sur une base de test, pas sur Render.
 
+### Ouvrir l'administration, puis l'abonnement (ticket 059-z, pas-à-pas du porteur)
+Deux temps séparés : l'administration peut s'ouvrir seule, bien avant les prix. Les réglages, leur forme et leur place (site, tâche) sont dans le tableau « Abonnement et administration » ci-dessus. Tu saisis seul les valeurs ; aucune ne va dans le dépôt, un ticket, une capture ni un message.
+
+#### Temps 1 : l'administration (recette d'abord, puis production)
+**À avoir** : une application d'authentification sur ton téléphone, de quoi noter des codes **ailleurs que sur ce téléphone**, et un compte Rendo dont l'adresse est prouvée (tu t'y es déjà connecté par un code e-mail ou par Google).
+
+1. Render > service du site > *Environment* : pose `ADMIN_EMAIL` et `ADMIN_SETUP_ALLOWED`, puis **« Save, rebuild, and deploy »** et attends **« Live »**.
+2. Connecte-toi au site avec cette adresse, puis ouvre `/admin`. « Introuvable » : tu n'es pas connecté avec la bonne adresse, ou `ADMIN_EMAIL` est mal écrit.
+3. Écran « Reliez votre application » : ajoute Rendo à ton application, puis saisis le code à 6 chiffres.
+4. Écran « Vos codes de secours » : note-les tout de suite, **ils ne seront plus affichés**. Chacun sert une fois.
+5. **Supprime `ADMIN_SETUP_ALLOWED`**, puis redéploie. Tant qu'il est là, le second facteur peut être remplacé.
+6. **Contrôle** : la liste des professionnels s'ouvre, avec « L'abonnement n'est pas encore ouvert : aucun essai ne court. » et ce qui manque.
+7. **Essai sur un compte de démonstration ou d'essai** : « Suspendre », ouvre son lien (plus de réservation possible), puis « Réactiver » et recharge le lien. La suspension envoie un e-mail à l'adresse du compte.
+
+Accès perdu ou bloqué : « Débloquer l'accès à l'administration » ci-dessus.
+
+#### Temps 2 : l'abonnement
+**À avoir** :
+- les quatre prix, fixés après les entretiens, et les consignes de paiement en français et en arabe ;
+- ton statut fiscal et la façon de faire les factures ;
+- l'arabe relu par une personne dont c'est la langue (consignes et page « Conditions de l'abonnement ») ;
+- de vrais e-mails (`EMAIL_MODE=real`) sur le site et sur la tâche ;
+- la règle de Google Play sur l'abonnement réglé hors de l'appli, relue à la source ce jour-là, date notée au ticket ;
+- en production, ta décision d'ouvrir, dite clairement au chef de projet.
+
+**A. Essai en recette.** Avant l'ouverture, l'administration ne permet que « Suspendre » et « Réactiver » : les formules s'essaient donc sur un abonnement ouvert, en recette, avec des valeurs d'essai et la date du jour. En recette gratuite, sans tâche planifiée, les e-mails de 9 h ne partent pas. Sur un compte d'essai :
+1. Note un paiement « Sans visio » : ses plages en visio se ferment aux nouvelles réservations au jour annoncé, et une visio déjà réservée a bien lieu.
+2. « Activer la visio » : les réservations en visio rouvrent.
+3. Retire ensuite la date de la recette.
+
+**B. Saisir en production, au moins quelques jours avant.**
+1. Vérifie qu'aucun professionnel ne porte déjà l'adresse « conditions » : `SELECT count(*) FROM "Professional" WHERE "slug" = 'conditions';` doit répondre 0 (accès à la base de production : partie 4.6).
+2. Demande la mise à jour de la date écrite sur « Conditions de l'abonnement » (français et arabe) : elle est dans le code et part avec une version.
+3. Saisis les quatre prix (en **centimes**) et les deux consignes sur le **site** et sur la **tâche**, avec les mêmes valeurs. Numéro de compte sans espace dans les consignes en arabe. Redéploie le site.
+4. Dans l'administration, « Prix lus dans les réglages » : relis les quatre prix **en DH**. Cent fois trop petit = saisi en dirhams ; corrige sur les deux services. L'administration ne lit que le site : relis à l'œil les valeurs de la tâche.
+5. **Compte les comptes inscrits** (nombre de lignes de la liste). Ils auront tous la même échéance. Au-delà de 50, passe Resend en payant **et** demande au chef de projet de relever le plafond du jour (`MAX_SUBSCRIPTION_NOTICES_PER_DAY`, dans le code) : sinon des relances partent en retard, et au-delà de 100 certaines ne partent jamais.
+6. Pose `SUBSCRIPTION_STARTS_ON` **en dernier**, sur les deux services : une date **à venir**, jamais passée. Puis **« Save, rebuild, and deploy »** sur le site.
+7. **Contrôle avant le jour dit** :
+   - l'administration écrit « Ouverture prévue le … », avec la bonne date ;
+   - « Confidentialité » cite l'abonnement, « Conditions de l'abonnement » s'ouvre (`/conditions` et `/ar/conditions`) ;
+   - `/suppression-compte` et `/ar/suppression-compte` parlent des paiements gardés : c'est l'adresse donnée à Google Play ;
+   - Play Console : fiche « Sécurité des données » mise à jour.
+
+**C. Le jour de l'ouverture** (elle se fait seule, à 0 h).
+1. **Avant toute autre chose**, ouvre l'administration : « Abonnement ouvert depuis le … », **aucune alerte de comptes suspendus**, aucun compte « En grâce », et une échéance à 30 jours pour chaque compte qui existait. Sinon, fais tout de suite le retour en arrière ci-dessous.
+2. À partir de 9 h, lis l'e-mail « abonnement ouvert » sur deux comptes d'essai créés avant ce jour, un en français, un en arabe : bons prix, lignes des consignes bien séparées. Compare le numéro de compte de l'e-mail **arabe** à l'original, sur téléphone et sur ordinateur.
+3. Note un paiement sur un compte d'essai, lis l'e-mail reçu, puis « Annuler cette ligne ».
+4. Dans l'appli Android, relis « Votre abonnement » : ni prix, ni consignes, ni lien de paiement.
+
+#### Revenir en arrière
+**Supprime `SUBSCRIPTION_STARTS_ON`** sur le site **et** sur la tâche, puis redéploie le site. Ne vide rien d'autre.
+- L'abonnement se referme : plus d'essai, d'échéance ni d'e-mail lié aux dates. Les comptes suspendus **pour impayé** reprennent des réservations.
+- Un compte suspendu **à la main** le reste : « Réactiver » s'il le faut.
+- Rien n'est perdu : paiements, prolongations et activations de visio restent notés. Les e-mails déjà partis ne se rattrapent pas.
+- « Conditions de l'abonnement » redevient introuvable, et « Confidentialité » ne cite plus l'abonnement.
+- **Pour rouvrir** : l'ancienne date remet les échéances comme si rien ne s'était passé ; si elles sont passées entre-temps, des comptes sont suspendus aussitôt. Une nouvelle date à venir recompte 30 jours d'essai à partir d'elle pour les comptes plus anciens. Parles-en au chef de projet avant de choisir.
+
+#### Changer un prix plus tard (décision 60, point 7)
+1. **Au moins 30 jours avant**, écris toi-même à chaque professionnel : l'appli n'envoie pas ce message. Son adresse est sur sa fiche, dans l'administration. Ne montre pas les adresses des uns aux autres.
+2. **Pas avant le jour annoncé**, remplace le prix (en centimes) sur le site et sur la tâche, à la suite. Ne le vide jamais, même un instant : l'abonnement se refermerait. Ne touche pas à la date d'ouverture.
+3. Redéploie le site, puis relis le prix en DH dans l'administration.
+
+Les paiements déjà notés et les périodes déjà payées ne changent pas. Les e-mails portent le nouveau prix dès sa saisie. Changer les **conditions** demande le même préavis, puis une nouvelle version du site avec sa date de mise à jour.
+
 ### Suppression de compte : page publique et engagements du porteur (ticket 036)
 - **Adresse à donner à Google Play** (fiche du Play Store, ticket 026, rubrique « Suppression des données ») : `https://<adresse du site>/suppression-compte` (en arabe : `/ar/suppression-compte`). Elle s'ouvre sans compte et explique comment supprimer son compte.
 - **Avant de la publier** : poser `CONTACT_EMAIL` (tableau ci-dessus). Sans elle, la page n'affiche pas la phrase de contact.

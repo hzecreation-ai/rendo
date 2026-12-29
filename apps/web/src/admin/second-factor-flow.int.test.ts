@@ -1,7 +1,7 @@
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
+import { createMigratedTestDatabase, dropTestDatabase, uniquePhone } from "@rdv/db/testing";
 import { ADMIN_CODE_RATE_LIMITS } from "@rdv/domain";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,7 +236,7 @@ describe("mise en place (CA5)", () => {
     started(await startSecondFactorSetup(depsFor(cookie, email)));
     const pending = { userId, secondFactor: "PENDING", adminVerifiedAt: null };
     expect(await findAdminAccount(depsFor((await signIn(email)).cookie, email))).toMatchObject(pending);
-    const phoneNumber = `+21268${randomInt(1_000_000, 9_999_999)}`;
+    const phoneNumber = uniquePhone();
     await db.user.update({ where: { id: userId }, data: { phoneNumber, phoneNumberVerified: true } });
     const code = await issuePhoneLoginCode(auth, phoneNumber);
     const { headers } = await auth.api.verifyPhoneNumber({
@@ -623,7 +623,7 @@ describe("les connexions ne changent pas, même pour l'administrateur (CA2)", ()
 
   it("par code WhatsApp", async () => {
     const { email, userId } = await adminWithSecondFactor();
-    const phoneNumber = `+21268${randomInt(1_000_000, 9_999_999)}`;
+    const phoneNumber = uniquePhone();
     await db.user.update({ where: { id: userId }, data: { phoneNumber, phoneNumberVerified: true } });
     const code = await issuePhoneLoginCode(auth, phoneNumber);
     const { headers } = await auth.api.verifyPhoneNumber({
@@ -671,7 +671,7 @@ describe("les connexions ne changent pas, même pour l'administrateur (CA2)", ()
         displayName: "Test",
         profession: "Coach",
         slug: `test-${randomUUID()}`,
-        declaredPhoneE164: `+21269${randomInt(1_000_000, 9_999_999)}`,
+        declaredPhoneE164: uniquePhone(),
       },
     });
     expect(

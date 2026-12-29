@@ -1,6 +1,6 @@
 # Ticket 059-n — Administration : prolonger, suspendre, réactiver, activer la visio
 
-- **Statut** : revue + QA verte, corrections du PO vérifiées ; accord du PO, captures (CA8) et CI à passer
+- **Statut** : terminé, fusionné le 28/12/2026 (PR #173)
 - **Taille** : M (S avant la décision 59)
 - **Ticket parent** : 059
 - **Dépendances** : 059-m ; maquettes validées

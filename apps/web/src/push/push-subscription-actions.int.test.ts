@@ -1,6 +1,11 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deletePushSubscriptionAction,
@@ -54,7 +59,7 @@ async function readyProfessional(): Promise<string> {
   const pro = await createTestProfessional(db);
   await db.professional.update({
     where: { id: pro.id },
-    data: { declaredPhoneE164: `+21261${randomInt(1_000_000, 9_999_999)}` },
+    data: { declaredPhoneE164: uniquePhone() },
   });
   return pro.userId;
 }
@@ -97,7 +102,7 @@ describe("actions des notifications : qui a le droit (ticket 029-d)", () => {
             data: {
               name: "",
               email: `c-${randomUUID()}@example.com`,
-              phoneNumber: `+21267${randomInt(1_000_000, 9_999_999)}`,
+              phoneNumber: uniquePhone(),
               phoneNumberVerified: true,
             },
           })
