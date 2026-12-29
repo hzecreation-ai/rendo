@@ -133,3 +133,39 @@ Cas : `docs/tests.md`, partie 7.112.
 **Fichiers en plus de la liste** : `apps/web/src/pro-link-freeze.test.ts` (garde-fou).
 
 **Non vérifié** : suite e2e complète (CA11, laissée à la CI) ; appareil réel ; panne de la base pendant que P4 fige le lien.
+
+## Revue + QA (29/12/2026)
+
+**Verdict : vert.** Aucun défaut bloquant ni important : un lien montré par Rendo n'a jamais changé ensuite, courses comprises.
+
+### Résultats
+- Tests ciblés : `slug` 15, `pro-account` et `professional-scope` 67, garde-fou et action de P2 20 ; tous réussis.
+- e2e, site construit, quatre navigateurs : `retour-mise-en-route` 108 réussis ; `votre-lien`, `votre-compte`, `reglages` 368 réussis, 36 sautés.
+- `pnpm check` et suite e2e complète non relancés (CI).
+
+### Critères d'acceptation
+- CA1 à CA6 : ✅ base et navigateur (CA2 à CA4 : base seulement) ; CA1 en `fr` et `ar`, et sans JavaScript en `fr`.
+- CA7 : ✅ dix autres pages ouvertes avant P4 (agenda, clients, créneaux, réglages voisins…), page et données de navigation : aucune ne contient le lien ni ne le fige.
+- CA8 : ✅ P11 fige avant toute correction, et sa correction n'écrit pas le lien.
+- CA9 : ✅ 60 tours d'opérations mêlées (noms, affichages, créneaux, deux professionnels visant les mêmes liens) : 360 liens montrés, tous égaux au lien final, aucune erreur ni interblocage. Par le site, P2 envoyé pendant l'ouverture de P4, P9 et P11 : 54 affichages, tous justes.
+- CA10 : ✅ migration rejouée sur une base à part avec 500 comptes : colonne à `false`, liens identiques ; insertion sans la colonne acceptée.
+- CA11 : ⚠️ reste la CI.
+
+### Revue de code
+- **Endroits qui montrent l'adresse au professionnel** : P4, P9 et P11 seulement. Rien dans les e-mails, les notifications, l'administration ni la tâche planifiée. Les pages du client qui la contiennent supposent un rendez-vous, donc des créneaux.
+- **Écriture pendant un affichage** : visiteur sans session et compte en suppression sont renvoyés avant, rien n'est écrit. Un autre professionnel n'est jamais touché.
+- **Verrou** : une seule ligne verrouillée, toujours la première ; pas d'ordre croisé.
+
+Bloquant : (aucun). Important : (aucun).
+
+Mineur, sans correction demandée :
+- Un navigateur qui charge P4, P9 ou P11 **en entier** d'avance fige le lien sans que le professionnel l'ait vu. Le menu ne le fait pas. L'effet est prudent : le lien garde la faute, il ne casse jamais.
+
+### Test rouge `creneaux-sans-visio` (CA8 du 059-r)
+**Ne vient pas de ce ticket** : même échec, à la même ligne (la salle ne s'ouvre pas), sur `develop` (`c445136`), sur le même poste. `visio.spec.ts` échoue aussi au même endroit. Aucun serveur LiveKit ne tournait pendant ces essais. La CI doit être verte sur ce test avant la fusion.
+
+### Contre-épreuves
+Sept mutations, toutes rouges, puis annulées : sans verrou (1 test rouge) ; créneaux qui ne figent pas (4) ; sans le filet « aucun créneau » (1) ; son propre lien compté comme pris (1) ; affichage qui ne fige pas (3) ; P9 qui montre le lien de la garde (1) ; compte existant qui suit le nom (7).
+
+### Non vérifié
+- Appareil réel ; panne de la base pendant que P4 fige le lien ; salle de visio.
