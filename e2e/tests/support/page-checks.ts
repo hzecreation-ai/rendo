@@ -537,3 +537,40 @@ export function expectSecurityHeaders(headers: Record<string, string>): void {
   expect(headers["strict-transport-security"]).toBe("max-age=63072000");
   expect(headers["x-powered-by"]).toBeUndefined();
 }
+
+/**
+ * Heures (« 14 h 15 », « 09:00 ») et mots de `main` affichés sur deux lignes, donc coupés au milieu (BUG-059). Un mot
+ * coupé avec un trait d'union (`hyphens: auto`) est accepté ; une heure, jamais. `within` : seulement dans ces éléments.
+ */
+export async function splitTexts(page: Page, within = "main"): Promise<string[]> {
+  return page.evaluate((within) => {
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement!;
+      if (!parent.closest(within)) continue;
+      if (parent.closest("option, script, style") || parent.getClientRects().length === 0) continue;
+      const areWordsHyphenated = getComputedStyle(parent).hyphens === "auto";
+      const text = node.textContent ?? "";
+      for (const [kind, pattern] of [
+        ["heure", /\d{1,2}\sh(?:\s\d{2}(?!\d))?|\d{1,2}:\d{2}/g],
+        ["mot", /[\p{L}\p{M}\p{N}]+/gu],
+      ] as const) {
+        if (kind === "mot" && areWordsHyphenated) continue;
+        for (const match of text.matchAll(pattern)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const middles = [...range.getClientRects()]
+            .filter(({ width }) => width > 0)
+            .map(({ top, height }) => top + height / 2);
+          const lineHeight = range.getBoundingClientRect().height / Math.max(1, middles.length);
+          if (middles.length > 1 && Math.max(...middles) - Math.min(...middles) > lineHeight / 2) {
+            found.push(`${kind} coupé : « ${match[0]} » dans « ${text.trim().slice(0, 60)} »`);
+          }
+        }
+      }
+    }
+    return found;
+  }, within);
+}

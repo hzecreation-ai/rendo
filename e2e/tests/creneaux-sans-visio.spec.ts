@@ -608,19 +608,13 @@ for (const [locale, project] of [
     allOn(project),
     async ({ page, baseURL }) => {
       const { slug } = await signInReadyProfessional(page, { baseURL, locale, name: NAME });
-      // Déjà le cas de P3 avec la visio, hors de ce ticket : en police large à 200 %, un mot des cartes « Vos horaires
-      // habituels » dépasse. Ces cartes ne changent pas ici : on vérifie qu'il n'y a rien de plus.
-      await openSlots(page);
-      const presetProblems = (await layoutProblems(page, wideFontProblems)).filter((problem) =>
-        /^200 % : texte qui déborde : label# « En semaine, /.test(problem),
-      );
       payWithoutVideo(slug);
       setWeek(slug, [
         { weekday: 3, start: "10:15", end: "12:45", mode: "IN_PERSON" },
         { weekday: 3, start: "14:15", end: "23:45", mode: "VIDEO" },
       ]);
       await openSlots(page);
-      expect(await layoutProblems(page, wideFontProblems)).toEqual(presetProblems);
+      expect(await layoutProblems(page, wideFontProblems)).toEqual([]);
       await page.setViewportSize({ width: 320, height: 640 });
       expect(await layoutProblems(page)).toEqual([]);
       await enlargeText(page);
@@ -973,3 +967,34 @@ for (const [locale, project] of [
     },
   );
 }
+
+test(
+  "plages ajoutées à la main puis refusées : liens de l'encadré dans l'ordre de la semaine, puis des heures (CA3)",
+  allOn("chromium-desktop"),
+  async ({ page, baseURL }) => {
+    const { slug } = await signInReadyProfessional(page, { baseURL, locale: "fr", name: NAME });
+    setWeek(slug, [{ weekday: 1, start: "14:00", end: "18:00", mode: "VIDEO" }]);
+    await openSlots(page);
+    const add = (day: string) =>
+      page
+        .locator("main section > ul > li")
+        .filter({ has: page.getByRole("heading", { level: 3, name: day, exact: true }) })
+        .getByRole("button", { name: "Ajouter une plage" })
+        .click();
+    // Mercredi d'abord, puis lundi, plus tôt que la plage déjà enregistrée, qui change aussi.
+    await add("mercredi");
+    await page.getByLabel("Fin, lundi, plage 1", { exact: true }).selectOption("17:00");
+    await add("lundi");
+    await page.getByLabel("Début, lundi, plage 2", { exact: true }).selectOption("08:00");
+    await page.getByLabel("Fin, lundi, plage 2", { exact: true }).selectOption("10:00");
+    payWithoutVideo(slug);
+    await button(page, "fr", "save").click();
+    const links = page.locator("main [role=alert]").getByRole("link");
+    await expect(links).toHaveText([/^Lundi, 8\sh/, /^Lundi, 14\sh/, /^Mercredi, 9\sh/]);
+    // Chaque lien mène à sa plage, où qu'elle soit à l'écran.
+    await links.first().click();
+    await expect(
+      page.getByRole("button", { name: /^Passer sur place la plage du lundi, 8\sh/ }),
+    ).toBeFocused();
+  },
+);

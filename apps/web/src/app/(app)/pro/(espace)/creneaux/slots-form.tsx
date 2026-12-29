@@ -20,6 +20,7 @@ import {
   removePreset,
   formatTimeChoice,
   setAllModes,
+  sortDraftRanges,
   timeChoices,
 } from "@rdv/domain";
 import {
@@ -226,8 +227,9 @@ export function SlotsForm({
   const hasSummary = check.isEmpty || issues.length > 0;
   // Le message reste jusqu'au prochain envoi : rien n'est encore enregistré.
   const isVideoRefused = state.refusedKeys.length > 0 && !clientCheck;
-  const refusedRanges = draft.ranges.filter(
-    (range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key),
+  // Dans l'ordre de la semaine : une plage ajoutée à la main est la dernière du brouillon.
+  const refusedRanges = sortDraftRanges(
+    draft.ranges.filter((range) => range.mode === "VIDEO" && state.refusedKeys.includes(range.key)),
   );
   const hasClosedRow = video.isClosed && draft.ranges.some((range) => range.mode === "VIDEO");
 
@@ -503,7 +505,7 @@ export function SlotsForm({
               {SLOT_PRESET_IDS.map((presetId) => (
                 <label
                   key={`${presetId}-${presetRevision}`}
-                  className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-card border-[1.5px] border-border-input bg-surface px-4 py-3.5 has-checked:border-2 has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus"
+                  className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-[min(0.75rem,12px)] rounded-card border-[1.5px] border-border-input bg-surface px-[min(1rem,16px)] py-3.5 has-checked:border-2 has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus"
                 >
                   <input
                     type="checkbox"
@@ -520,10 +522,9 @@ export function SlotsForm({
                     <CheckIcon className="invisible size-4 stroke-3 group-has-checked:visible" />
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{labels.presets[presetId].label}</span>
-                    {/* Plages insécables (recette PO) ; coupées seulement si elles ne tiennent pas sur une ligne (320 px, texte à 200 %). */}
-                    <span className="text-message text-text-muted wrap-anywhere">
-                      {labels.presets[presetId].detail}
+                    <span className="font-semibold wrap-anywhere">{labels.presets[presetId].label}</span>
+                    <span className="@container/detail text-message text-text-muted wrap-anywhere">
+                      <PresetDetail text={labels.presets[presetId].detail} />
                     </span>
                   </span>
                 </label>
@@ -663,6 +664,28 @@ export function SlotsForm({
       </div>
     </main>
   );
+}
+
+/**
+ * Jours et heures d'une proposition. Une plage passe entière à la ligne (recette PO du ticket 010) ; si elle est plus
+ * large que la carte (320 px, police à 200 %), elle se coupe après le tiret (BUG-059) : `<wbr>` le permet sans changer
+ * le texte. Seulement dans une carte étroite : isolée de la phrase arabe, une plage prend d'autres chiffres de la même
+ * police (thème « Encre »). Les plages n'ont que des espaces insécables, d'où le découpage aux espaces ordinaires.
+ */
+function PresetDetail({ text }: { text: string }) {
+  // Les mots restent dans un seul texte : coupé mot par mot, Chrome les colle dans le nom lu de la case.
+  return text.split(/([^ ]*\u2060[^ ]*)/).map((part, index) => {
+    const joiner = part.indexOf("\u2060");
+    return joiner < 0 ? (
+      part
+    ) : (
+      <span key={index} className="@max-[10em]/detail:inline-block">
+        {part.slice(0, joiner + 2)}
+        <wbr className="hidden @max-[10em]/detail:inline" />
+        {part.slice(joiner + 2)}
+      </span>
+    );
+  });
 }
 
 /** Lien de l'encadré des erreurs : il place le focus sur l'élément à corriger. */

@@ -35,7 +35,7 @@ La passe « revue + QA » se fait dans un worktree séparé de celui du dévelop
 10. **Fusion**, seulement si les **4 conditions** sont réunies :
     1. passe revue + QA **verte, écrite dans le ticket** ;
     2. **CI réellement verte** (étape 8) ;
-    3. **changement visible** : captures ou essai sur l'appareil **validés par le porteur** ;
+    3. **changement visible** : captures ou essai sur l'appareil **contrôlés par l'équipe** ; la validation du porteur n'est plus demandée depuis le 2026-12-28 (décision 62) ;
     4. **accord du porteur** : depuis le 2026-12-17 (décision 48), il est donné d'avance pour les fusions dans `develop` quand les conditions 1 à 3 sont remplies ; le chef de projet demande seulement s'il a un doute ou un point important. Toujours demander pour `main`, les tags et les publications.
 
     Commande : `gh pr merge N --merge --subject "Fusion PR #N : résumé"` (**jamais** `--squash` ni `--rebase`) ; en PR locale : `git merge --no-ff feature/NNN-titre -m "Fusion feature/NNN-titre : résumé"`.

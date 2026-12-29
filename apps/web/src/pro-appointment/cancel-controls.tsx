@@ -156,6 +156,7 @@ export interface CancelConfirmLabels {
  * Encadré de confirmation (bord framboise) : la question (`h2`, qui reçoit le focus), le texte et l'aperçu rendus
  * par le serveur, puis « Oui » (framboise plein, le seul bouton plein) et « Non » (contour). Échap ou « Non »
  * referment. Hors ligne, rien ne part et l'erreur s'affiche ; la confirmation reste ouverte pour réessayer.
+ * En très grande police : marges réduites et croix cachée, pour ne couper aucun mot (BUG-059).
  */
 export function CancelConfirm({
   labels,
@@ -207,7 +208,7 @@ export function CancelConfirm({
     <section
       aria-labelledby="cancel-question"
       data-cancel-confirm=""
-      className="flex flex-col gap-4 rounded-card border-2 border-danger bg-surface p-5"
+      className="flex flex-col gap-4 rounded-card border-2 border-danger bg-surface p-5 @max-[13em]/frame:-mx-[16px] @max-[13em]/frame:px-[12px]"
     >
       <h2
         id="cancel-question"
@@ -229,9 +230,9 @@ export function CancelConfirm({
           variant="danger"
           isLoading={isPending}
           loadingLabel={labels.yes}
-          className="@max-[48em]/frame:w-full"
+          className="@max-[48em]/frame:w-full @max-[13em]/frame:px-[12px]!"
         >
-          <CrossIcon />
+          <CrossIcon className="@max-[13em]/frame:hidden" />
           {labels.yes}
         </Button>
         <a
@@ -240,7 +241,7 @@ export function CancelConfirm({
             event.preventDefault();
             if (!isPending) close();
           }}
-          className={`${buttonClassName({ variant: "secondary" })} @max-[48em]/frame:w-full`}
+          className={`${buttonClassName({ variant: "secondary" })} @max-[48em]/frame:w-full @max-[13em]/frame:px-[12px]!`}
         >
           {labels.no}
         </a>

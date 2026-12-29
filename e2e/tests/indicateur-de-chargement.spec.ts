@@ -101,9 +101,15 @@ async function watchBar(page: Page) {
   await page.evaluate(() => {
     const probe = { clickAt: -1, shownAt: -1, seen: false };
     (window as unknown as { barProbe: typeof probe }).barProbe = probe;
-    window.addEventListener("click", () => {
-      if (probe.clickAt < 0) probe.clickAt = performance.now();
-    });
+    // Phase de capture sur la fenêtre : l'instant est noté avant tout écouteur du produit, qui lance son délai de
+    // 100 ms pendant le même clic. En remontée, il serait noté après, et le délai mesuré trop court (BUG-060).
+    window.addEventListener(
+      "click",
+      () => {
+        if (probe.clickAt < 0) probe.clickAt = performance.now();
+      },
+      { capture: true },
+    );
     new MutationObserver(() => {
       if (!document.querySelector("[data-testid=nav-progress]") || probe.seen) return;
       probe.seen = true;

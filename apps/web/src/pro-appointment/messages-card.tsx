@@ -112,7 +112,7 @@ export async function MessagesCard({
       </h2>
       <p
         data-client-reply={reply.kind}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-primary-soft px-3.5 py-3"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-primary-soft px-3.5 py-3 @max-[13em]/frame:px-[8px]"
       >
         <span className="font-semibold">{t("reply.label")}</span>
         <span>{replyText}</span>

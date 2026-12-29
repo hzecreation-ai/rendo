@@ -2755,7 +2755,25 @@ Commandes : `pnpm --filter @rdv/domain test slots subscription`, `pnpm --filter 
 | 059R-19 | compte suspendu : après l'essai, fin de la visio connue, avec visio, sans visio | bandeau de suspension seul ; « fermées » seulement sans visio | idem |
 | 059R-20 | clavier : ordre dans une plage fermée, « Retirer », « Tout sur place » | focus sur l'élément utile suivant | idem |
 
-Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel. Connu et antérieur : cartes de propositions de P3 à 320 px et 200 %, en police large.
+Non couvert : page restée ouverte au passage de minuit (l'affichage change au prochain chargement ; l'enregistrement, lui, relit la formule) ; lecteur d'écran et appareil réel.
+
+### 7.110 Heures entières en très grande police (BUG-059) — complète 7.108
+Commande : `pnpm test:e2e heures-entieres`.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| B059-01 | « Vos créneaux », 320 et 390 px, police à 200 %, fr et ar, Chromium et WebKit | aucune heure coupée au milieu ; une plage ne se coupe qu'après le tiret ; aucun mot coupé ni dépassant | `heures-entieres.spec.ts` |
+| B059-02 | agenda vide et agenda sans créneaux, mêmes réglages | boutons sans mot coupé | idem |
+| B059-03 | agenda Jour, Semaine, Mois ; client ; rendez-vous ; avant la visio | ni heure ni mot coupé, rien ne dépasse | idem |
+| B059-04 | écran d'annulation ; encadré de confirmation dans les deux autres thèmes | aucune heure ni aucun mot coupé, dans le message comme dans les boutons | idem |
+| B059-07 | boutons des clients, de « Votre lien », des Réglages, des suppressions et des pages introuvables | aucun mot coupé | idem |
+| B059-09 | nom lu de la première proposition (arbre d'accessibilité de Chrome), fr et ar, taille normale puis 320 px et 200 % | texte complet, mots séparés | idem |
+| B059-05 | propositions et cartes de l'agenda vide, thèmes « Nuit et safran » et « Encre » | comme B059-01 et B059-02 | idem |
+| B059-08 | carte « Messages WhatsApp » du rendez-vous, thèmes « Nuit et safran » et « Encre » | aucun mot coupé (« Réponse ») | idem |
+| B059-06 | propositions en police large, 320 px, 100 % et 200 % | rien ne dépasse | `creneaux-sans-visio.spec.ts` |
+| 059R-21 | plages ajoutées à la main (mercredi, puis lundi) et refusées | liens de l'encadré dans l'ordre de la semaine, puis des heures | `creneaux-sans-visio.spec.ts` |
+
+Non couvert : appareil réel.
 
 ### 7.109 Retour vers « Votre profil » pendant la mise en route (BUG-058) — ticket 009 (CA6)
 Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test pro-profile profil/actions`. Quatre navigateurs ; preuve du numéro éteinte, allumée, codes suspendus.
@@ -2794,6 +2812,7 @@ Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm test
 | B060-02 | choisir « Mois », mois suivant, puis « Jour » | choix retenus ; la page entière n'est jamais relue | idem |
 | B060-03 | `POST` : affichage connu ; inconnu, absent, interrupteur éteint | même cookie que sans JavaScript, réponse 204 ; sinon aucun cookie | `affichage/route.test.ts` |
 | B060-04 | choisir « Mois » et ouvrir « Clients » aussitôt, puis revenir par le menu | « Clients » s'ouvre ; l'agenda revient en « Mois » | `agenda-mois.spec.ts` |
+| B060-05 | délai avant la barre de chargement, même si le clic est lent à traiter | entre 90 et 200 ms, mesuré depuis le début du clic (écouteur en phase de capture) | `indicateur-de-chargement.spec.ts` |
 
 **Règle** : aucun numéro ni adresse au hasard dans un test. Intégration : `uniquePhone()` (`@rdv/db/testing`). e2e : `uniqueMobile()`, `uniqueSpacedMobile()`, `uniqueCanadianPhone()`, `uniqueClientIp()` (`helpers/database.ts`), `uniqueEmail()`. Le préfixe 068 leur est réservé : ne pas l'employer pour un numéro fixe enregistré en base.
 

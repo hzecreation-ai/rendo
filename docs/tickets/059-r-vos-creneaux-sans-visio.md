@@ -198,4 +198,4 @@ Captures 05 refaites, vues dans le thème Argile (fr et ar, téléphone et ordin
 2. Après « Passer sur place », la phrase générale de l'encadré reste jusqu'au prochain envoi : elle reste vraie, rien n'est encore enregistré, et elle rappelle d'enregistrer. Le lien et le texte de la plage disparaissent.
 
 ### Validation du porteur (2026-12-28)
-Captures validées (« Valider 059-r »). Les deux remarques mineures de la dernière vérification (ordre des liens, commentaire trop long) sont traitées avec BUG-059.
+Captures validées (« Valider 059-r »). Les deux remarques mineures de la dernière vérification (ordre des liens, commentaire trop long) sont traitées avec BUG-059 : liens dans l'ordre de la semaine, puis des heures, avec un test ; commentaires recoupés.
