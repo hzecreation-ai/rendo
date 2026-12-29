@@ -1,6 +1,6 @@
 # BUG-060 — Deux tests échouent de temps en temps, dont un par la faute du produit (Safari ramenait sur l'agenda)
 
-- **Statut** : revue + QA verte le 29/12/2026 ; CI à confirmer (entrée en visio)
+- **Statut** : revue + QA verte ; PR #177, CI finale à passer
 - **Gravité** : mineure (produit : gêne rare sur Safari ; test : CI rouge sans raison)
 - **Trouvé le** : 28/12/2026, pendant les tickets 059 (QA du 059-j pour l'agenda)
 - **Tickets liés** : 016-c, 059-j, BUG-045, BUG-050

@@ -1,6 +1,6 @@
 # BUG-058 — Mise en route : au retour du navigateur depuis « Vos créneaux », « Votre profil » est vide, et ce qui est retapé est perdu sans message
 
-- **Statut** : revue + QA verte, prêt pour la PR
+- **Statut** : terminé, fusionné le 28/12/2026 (PR #175)
 - **Gravité** : majeure (une correction faite pendant la mise en route est perdue en silence, et l'étape « Vos créneaux » est sautée ; ce qui est déjà en base reste intact)
 - **Trouvé le** : 28/12/2026, par le développeur du BUG-057 ; reproduit par sa QA
 - **Tickets liés** : 009 (P2, CA6), 010 (P3), 040-a (preuve du numéro, CA5), BUG-057

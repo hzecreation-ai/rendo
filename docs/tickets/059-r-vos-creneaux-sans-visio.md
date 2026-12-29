@@ -1,6 +1,6 @@
 # Ticket 059-r — « Vos créneaux » sans visio
 
-- **Statut** : revue + QA verte, recette PO acceptée, captures validées ; PR #174, CI finale à passer
+- **Statut** : terminé, fusionné le 28/12/2026 (PR #174)
 - **Taille** : M
 - **Ticket parent** : 059
 - **Dépendances** : 059-e, 059-j, 059-q ; maquette validée (P3 sans visio, bandeaux)
