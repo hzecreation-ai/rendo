@@ -1,6 +1,6 @@
 # BUG-059 — « Vos créneaux » : les heures des propositions se coupent au milieu, à 320 px et police à 200 %
 
-- **Statut** : à corriger (QA du 29/12/2026 : nom lu des propositions)
+- **Statut** : revue + QA verte, corrections vérifiées ; CI à passer
 - **Gravité** : mineure
 - **Taille** : S
 - **Échéance** : avant la première version
@@ -103,3 +103,13 @@ Avec lui, le nom lu est correct en français et en arabe, et `heures-entieres` e
 - **Mineur 1** : corrigé à taille normale. Ce n'était pas une autre police : isolée dans son bloc, une plage n'avait plus de lettre arabe à côté d'elle, et la même police (« Encre ») dessinait d'autres chiffres. Les plages ne sont plus isolées que dans une carte étroite (moins de 10 em pour le texte). Cartes comparées au texte non découpé dans Chromium (320, 390 et 1 280 px, fr et ar, trois thèmes). En très grande police, la différence de dessin peut rester.
 - **Mineur 2** : un seul commentaire.
 - **Autres textes** : noms lus de l'agenda vide et de l'annulation vérifiés dans l'arbre d'accessibilité de Chrome, fr et ar : aucun mot collé (ces textes ne sont pas découpés, seules leurs marges changent).
+
+### Vérification des corrections (29/12/2026)
+**Verdict : vert** (commit `670660f`). Le défaut important et les deux mineurs sont corrigés.
+
+- **Nom lu dans Chrome**, fr et ar : mots séparés, à taille normale comme à 320 px et 200 %. À taille normale, même nom qu'avant BUG-059 (320, 390 et 1 280 px, trois thèmes).
+- **Heures entières** : rien de coupé ni qui dépasse dans les propositions, de 100 à 200 % par pas de 25, à 320, 360, 390 et 1 280 px, fr et ar, trois thèmes, Chromium et WebKit (essai non versionné).
+- **Taille normale**, « Vos créneaux » comparé à `develop`, 36 captures : identiques au pixel dans Chromium ; dans WebKit, trois écarts sans lien avec la mise en page : lissage sur une capture, barre « Enregistrer » prise à une autre place sur deux.
+- **e2e, site reconstruit** : `heures-entieres` 8 réussis ; test des plages de `vos-creneaux` 4 réussis.
+- **Contre-épreuves sur l'ajout** : plages jamais isolées, `heures-entieres` rouge ; plages toujours isolées, l'écart de chiffres du thème « Encre » en arabe revient. Ce second cas n'est vu que par la comparaison de captures : aucun test versionné ne le garde (sans gravité, dessin des chiffres seulement).
+- `docs/tests.md` : numéro B059-08 en double, devenu B059-09.

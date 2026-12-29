@@ -2767,7 +2767,7 @@ Commande : `pnpm test:e2e heures-entieres`.
 | B059-03 | agenda Jour, Semaine, Mois ; client ; rendez-vous ; avant la visio | ni heure ni mot coupé, rien ne dépasse | idem |
 | B059-04 | écran d'annulation ; encadré de confirmation dans les deux autres thèmes | aucune heure ni aucun mot coupé, dans le message comme dans les boutons | idem |
 | B059-07 | boutons des clients, de « Votre lien », des Réglages, des suppressions et des pages introuvables | aucun mot coupé | idem |
-| B059-08 | nom lu de la première proposition (arbre d'accessibilité de Chrome), fr et ar, taille normale puis 320 px et 200 % | texte complet, mots séparés | idem |
+| B059-09 | nom lu de la première proposition (arbre d'accessibilité de Chrome), fr et ar, taille normale puis 320 px et 200 % | texte complet, mots séparés | idem |
 | B059-05 | propositions et cartes de l'agenda vide, thèmes « Nuit et safran » et « Encre » | comme B059-01 et B059-02 | idem |
 | B059-08 | carte « Messages WhatsApp » du rendez-vous, thèmes « Nuit et safran » et « Encre » | aucun mot coupé (« Réponse ») | idem |
 | B059-06 | propositions en police large, 320 px, 100 % et 200 % | rien ne dépasse | `creneaux-sans-visio.spec.ts` |
