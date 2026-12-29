@@ -44,8 +44,8 @@ Regarder aussi les branches non fusionnées avant de prendre un numéro.
 ## Pièges connus
 - **Base locale partagée** entre tous les worktrees : 100 connexions. Ne pas lancer plusieurs suites complètes à la fois. Signe : « too many clients already » (`docs/tests.md`, partie 7.96).
 - **Tests de visio** : ils échouent sans serveur LiveKit local, à lancer à part (`docs/deploiement.md`, « Builder et tester en local »).
-- **CI** : pour du code, attendre **18 réussies et 1 sautée** (`captures-022c`). `docs/git-workflow.md` en annonce encore neuf et `docs/deploiement.md` dix-sept. Pour de la documentation seule, `changes` réussit et le reste est sauté.
-- **Signature d'IA ajoutée d'office** à la description des PR ouvertes depuis l'environnement cloud : relire la description après l'ouverture et la retirer. Même contrôle pour les commits.
+- **CI** : pour du code, attendre **18 réussies et 1 sautée** (`captures-022c`). Pour de la documentation seule, `changes` réussit et le reste est sauté.
+- **Signature d'IA ajoutée d'office** à la description des PR ouvertes depuis l'environnement cloud : la retirer depuis cet environnement ne marche pas, elle est remise aussitôt ; le porteur peut l'effacer sur GitHub. Les commits, eux, doivent rester sans signature : les relire avant l'envoi.
 - **Blueprint de la recette** : il ne suit pas `develop`, donc les changements de `render.yaml` n'arrivent pas en ligne (`docs/deploiement.md`, « Blueprint de la recette à remettre sur `develop` »).
 
 ## Travailler avec le porteur

@@ -29,7 +29,7 @@ La passe « revue + QA » se fait dans un worktree séparé de celui du dévelop
 5. **Mise à jour** : `git merge develop` dans la branche (**jamais de rebase d'une branche déjà poussée**) ; sur le poste, `pnpm check` et les tests de bout en bout **liés au ticket** seulement ; la suite complète est passée par la CI avant la fusion (décision 43 du 2026-12-16).
 6. **Essai sur l'appareil de test** pour tout changement visible (ou « non vérifié » écrit dans le ticket).
 7. **Pull request** → `develop` (modèle : `.github/pull_request_template.md`).
-8. **Attendre la CI** : `gh pr checks N --watch`, puis **relire la liste complète** : chaque vérification attendue doit être présente et réussie (`pass`) ou sautée (`skipping`). Depuis le 2026-12-15, **neuf** : `changes`, `check`, `integration`, `build`, `e2e partie 1/4`, `e2e partie 2/4`, `e2e partie 3/4`, `e2e partie 4/4`, `e2e` (détail dans `docs/deploiement.md`, « Vérifications à attendre avant une fusion »). « Aucune vérification signalée » veut dire « pas encore lancée » : attendre.
+8. **Attendre la CI** : `gh pr checks N --watch`, puis **relire la liste complète** : chaque vérification attendue doit être présente et réussie (`pass`) ou sautée (`skipping`). Depuis le ticket 057, **18 réussies** : `changes`, `check`, `integration`, `build`, `e2e build du site`, `e2e partie 1/12` à `12/12`, `e2e` ; et **1 sautée**, `captures-022c` (détail dans `docs/deploiement.md`, « Vérifications à attendre avant une fusion »). « Aucune vérification signalée » veut dire « pas encore lancée » : attendre.
 8 bis. **PR à jour avant la fusion** (décision 39 du 2026-12-15 : la recette se met en ligne dès la fusion, sans repasser la CI) : juste avant de fusionner, vérifier que la branche contient le dernier `develop` (`git merge-base --is-ancestor origin/develop origin/<branche>`). Sinon : `git merge develop` dans la branche, envoyer, attendre de nouveau toute la CI.
 9. **Décision du tech lead** (section « PR » du ticket).
 10. **Fusion**, seulement si les **4 conditions** sont réunies :
@@ -67,4 +67,4 @@ La passe « revue + QA » se fait dans un worktree séparé de celui du dévelop
 ## Dépôt distant et PR
 - **Recommandé** : dépôt GitHub (le porteur le crée et en reste propriétaire) → vraies pull requests, CI GitHub Actions, protection des branches `main` et `develop`. Un dépôt **public** a des minutes de CI gratuites (voir `docs/deploiement.md`, « Quotas GitHub »).
 - En attendant : PR « locales » — la branche est revue par le tech lead (diff `develop...feature/…`), sa décision est consignée dans le ticket (section « PR »), puis fusion locale.
-- **Aucun push ni création de dépôt sans l'accord explicite du porteur.**
+- Les branches de travail s'envoient librement (décision 48). **Tout envoi sur `main`, tag, publication ou création de dépôt demande l'accord explicite du porteur.**
