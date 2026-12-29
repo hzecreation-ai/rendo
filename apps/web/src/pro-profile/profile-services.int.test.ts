@@ -1,6 +1,6 @@
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
-import { randomInt, randomUUID } from "node:crypto";
+import { createMigratedTestDatabase, dropTestDatabase, uniquePhone } from "@rdv/db/testing";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runProfileStep } from "./profile-flow";
 import { createProfileServices } from "./profile-services";
@@ -22,8 +22,8 @@ afterAll(async () => {
 const createUser = () =>
   db.user.create({ data: { name: "", email: `pro-${randomUUID()}@example.com`, emailVerified: true } });
 
-/** Mobile fictif (préfixe 061, toujours valide), différent à chaque appel, écrit comme on le taperait. */
-const typedMobile = () => `061${String(randomInt(1_000_000, 9_999_999))}`.replace(/(\d\d)(?=\d)/g, "$1 ");
+/** Mobile fictif (préfixe 068, toujours valide), différent à chaque appel, écrit comme on le taperait. */
+const typedMobile = () => `0${uniquePhone().slice("+212".length)}`.replace(/(\d\d)(?=\d)/g, "$1 ");
 
 describe("P2 de bout en bout côté serveur", () => {
   it("enregistre le profil et le numéro déclaré ; User.phoneNumber reste vide", async () => {

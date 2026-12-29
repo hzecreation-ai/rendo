@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import {
   addWeeklyAvailability,
@@ -20,7 +20,9 @@ const PROFILE_PATH = "/pro/profil";
 
 /** Lettres seules : un nom unique dont on connaît le lien (`nadia-<mot>`). */
 function uniqueWord(): string {
-  return Array.from({ length: 8 }, () => "abcdefghjkmnpqrstuvwxyz"[randomInt(23)]).join("");
+  return uniqueMobile()
+    .slice("+212".length)
+    .replace(/\d/g, (digit) => "abcdefghij"[Number(digit)]!);
 }
 
 /** Numéro au format international → forme tapée « 07 12 34 56 78 ». */

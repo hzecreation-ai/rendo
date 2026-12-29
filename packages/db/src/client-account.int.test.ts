@@ -1,9 +1,9 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createDbClient } from "./client";
 import { forClientAccount, recordWhatsAppAuthCodeSent, syncClientAccountLinks } from "./client-account";
 import { type NewBooking, forProfessional } from "./professional-scope";
-import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData } from "./testing";
+import { SUBSCRIPTION_NOT_OPEN, createTestProfessional, testAppointmentData, uniquePhone } from "./testing";
 import { hashWhatsAppMessageId } from "./whatsapp-message-id";
 
 // Ticket 027-a (CA3, CA4) : rattachement des fiches `Client` par un numéro **prouvé** seulement, et lecture par une
@@ -13,9 +13,6 @@ const db = createDbClient(inject("migratedDatabaseUrl"));
 afterAll(async () => {
   await db.$disconnect();
 });
-
-/** Mobile marocain fictif, différent à chaque appel (les fichiers de tests partagent la base). */
-const uniquePhone = () => `+21266${String(randomInt(1_000_000, 9_999_999))}`;
 
 /**
  * Compte client créé par un code WhatsApp (numéro prouvé), comme le fait Better Auth ; `null` : compte sans numéro

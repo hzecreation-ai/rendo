@@ -1,6 +1,6 @@
 # Ticket 059 — Administration et abonnement (fiche parent)
 
-- **Statut** : en cours
+- **Statut** : en cours ; code terminé le 28/12/2026, reste la mise en service (059-z), avec les prix et les comptes du porteur
 - **Besoins** : décision 57 du porteur (2026-12-28) ; `docs/besoins.md`, partie 10 (validée le 2026-12-28, décision 58)
 - **ADR** : 010 (acceptée) ; textes : `docs/revues/2026-12-28-admin-abonnement-po.md`, puis `docs/revues/2026-12-28-deux-formules-po.md`, qui l'emporte (décision 59)
 
@@ -24,11 +24,11 @@ Ouvrir ton administration avec un code de ton téléphone, voir chaque professio
 | 059-h | E-mails liés aux dates, par la tâche planifiée | rien (caché) | M | 059-a, c, d, q | terminé, PR #158 |
 | 059-i | Page du client quand les réservations sont fermées | écran (caché) | S | 059-e ; maquette | terminé, PR #160 |
 | 059-j | « Votre abonnement », bandeau de l'agenda, « Votre lien » | écrans (cachés) | M | 059-d, e ; maquette | terminé, PR #170 |
-| 059-r | « Vos créneaux » sans visio, bandeaux de la visio | écrans (cachés) | M | 059-e, j, q ; maquette | à faire |
+| 059-r | « Vos créneaux » sans visio, bandeaux de la visio | écrans (cachés) | M | 059-e, j, q ; maquette | terminé, PR #174 |
 | 059-k | Administration : code de vérification et liste | écrans (cachés) | M | 059-f, g ; maquette | terminé, PR #162 et #168 |
 | 059-l | Administration : fiche, historique, journal | écrans (cachés) | M | 059-k ; maquette | terminé, PR #164 |
 | 059-m | Administration : noter un paiement, annuler une ligne | écrans (cachés) | M | 059-d, l ; maquette | terminé, PR #169 |
-| 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | en revue |
+| 059-n | Administration : prolonger, suspendre, réactiver, activer la visio | écrans (cachés) | M | 059-m ; maquette | terminé, PR #173 |
 | 059-o | Inscription, suppression du compte, « Confidentialité » | textes (cachés) | S | 059-e ; maquette | terminé, PR #165 |
 | 059-p | Page « Conditions de l'abonnement » | page publique | S | textes du PO ; maquette | terminé, PR #172 |
 | 059-z | **Rendre visible** : réglages, essais réels, contrôle | tout apparaît | S | tous ; **prix, comptes** | à faire |

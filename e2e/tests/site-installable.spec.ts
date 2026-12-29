@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   addWeeklyAvailability,
@@ -7,6 +7,7 @@ import {
   createProfessionalProfile,
   readAppointments,
   runSql,
+  uniqueMobile,
 } from "./helpers/database";
 import { signIn, useOwnClientIp } from "./helpers/pro-login";
 import { changeOnLine, fakeOnLine, startStoppableSite } from "./support/offline-page";
@@ -299,9 +300,7 @@ test.describe("parcours principaux avec le service worker actif (CA2, revue + QA
     await waitForServiceWorker(page);
     await page.locator(`main a[href^="/${slug}/reserver?creneau="]`).first().click();
     await page.getByLabel("Votre nom", { exact: true }).fill("Client Essai");
-    await page
-      .getByLabel("Votre numéro WhatsApp", { exact: true })
-      .fill(`+212 6${randomInt(10_000_000, 99_999_999)}`);
+    await page.getByLabel("Votre numéro WhatsApp", { exact: true }).fill(uniqueMobile());
     await page.getByRole("button", { name: "Réserver" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Votre rendez-vous est réservé");
     expect(readAppointments(slug)).toHaveLength(1);

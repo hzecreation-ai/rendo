@@ -31,7 +31,6 @@ import { Button, buttonClassName } from "../../../../../components/ui/button";
 import { BackIcon, BellIcon, CalendarIcon, LinkIcon, NextIcon } from "../../../../../components/ui/icons";
 import { Message } from "../../../../../components/ui/message";
 import { navigationProgress } from "../../../../../navigation/navigation-progress-store";
-import { rememberAgendaView } from "./actions";
 import { AgendaDayList } from "./agenda-day-list";
 import { AgendaMonth } from "./agenda-month";
 import { AgendaViewSelector } from "./agenda-view-selector";
@@ -84,6 +83,16 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
     !event.shiftKey &&
     !event.altKey
   );
+}
+
+/**
+ * Retient l'affichage choisi (cookie `agendaView`). Requête simple et non action serveur : une action qui pose un
+ * cookie fait relire toute la page par Next.js ; sur Safari, quitter l'agenda pendant cette lecture ramenait dessus
+ * (BUG-060). `keepalive` : le choix est retenu même si on quitte la page aussitôt. Un échec est sans suite : seule
+ * la mémoire de l'affichage manque.
+ */
+function rememberAgendaView(view: AgendaView): void {
+  fetch(`${AGENDA_API_PATH}/affichage?view=${view}`, { method: "POST", keepalive: true }).catch(() => {});
 }
 
 /**
@@ -309,7 +318,7 @@ export function AgendaScreen({
     return (event: MouseEvent<HTMLAnchorElement>) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
-      void rememberAgendaView(view);
+      rememberAgendaView(view);
       navigate({ view, date: shownRef.current.date }, href);
     };
   }

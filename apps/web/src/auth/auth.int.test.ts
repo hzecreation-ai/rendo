@@ -1,5 +1,5 @@
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, dropTestDatabase } from "@rdv/db/testing";
+import { createMigratedTestDatabase, dropTestDatabase, uniquePhone } from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -219,7 +219,7 @@ describe("connexion par code e-mail (Better Auth)", () => {
     expect(await signIn()).toEqual({ kind: "redirect", path: PRO_PROFILE_PATH });
     await db.professional.update({
       where: { userId: user.id },
-      data: { declaredPhoneE164: `+2126${String(Date.now() % 1e8).padStart(8, "0")}` },
+      data: { declaredPhoneE164: uniquePhone() },
     });
     expect(await signIn()).toEqual({ kind: "redirect", path: PRO_HOME_PATH });
     expect(await db.user.count({ where: { email } })).toBe(1);

@@ -1,6 +1,11 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type DbClient, createDbClient } from "@rdv/db";
-import { createMigratedTestDatabase, createTestProfessional, dropTestDatabase } from "@rdv/db/testing";
+import {
+  createMigratedTestDatabase,
+  createTestProfessional,
+  dropTestDatabase,
+  uniquePhone,
+} from "@rdv/db/testing";
 import { FakeEmailSender } from "@rdv/integrations";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type AttachProvenEmailRequest, attachProvenEmail } from "./attach-proven-email";
@@ -39,8 +44,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel. */
-const uniquePhone = () => `+21267${String(randomInt(1_000_000, 9_999_999))}`;
 const uniqueEmail = (prefix = "client") => `${prefix}-${randomUUID()}@example.com`;
 
 /** Compte client créé par un code WhatsApp (027-a), et en-têtes portant son cookie de session. */

@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   bookAppointment,
@@ -7,6 +7,8 @@ import {
   readAppointments,
   runSql,
   type TestRange,
+  uniqueSpacedMobile,
+  uniqueCanadianPhone,
 } from "./helpers/database";
 import { waitForHydratedField } from "./helpers/client-login";
 import { useOwnClientIp } from "./helpers/pro-login";
@@ -156,10 +158,8 @@ function newSlug(): string {
 
 /** Mobile marocain fictif, différent à chaque appel : la limite par numéro (5 par heure) ne gêne pas les tests. */
 function uniquePhone(): { typed: string; e164: string; spoken: string } {
-  const digits = String(randomInt(10_000_000, 99_999_999));
-  const e164 = `+2126${digits}`;
-  const grouped = `+212 6 ${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4, 6)} ${digits.slice(6)}`;
-  return { typed: grouped, e164, spoken: grouped };
+  const phone = uniqueSpacedMobile();
+  return { ...phone, spoken: phone.typed };
 }
 
 /**
@@ -367,7 +367,7 @@ test.describe("parcours C1 → C2 → C3 (CA1, CA4 à CA7)", () => {
     test.slow();
     const first = setup();
     await page.goto(first.path);
-    const canadian = `+1 514 555 ${String(randomInt(1000, 9999))}`;
+    const canadian = uniqueCanadianPhone();
     await fillAndSubmit(page, "Client de Montréal", canadian);
     await expect(page.getByText(TEXT.fr.remindersInfo(canadian))).toBeVisible();
     expect(readAppointments(first.slug)[0]?.phoneE164).toBe(canadian.replace(/ /g, ""));

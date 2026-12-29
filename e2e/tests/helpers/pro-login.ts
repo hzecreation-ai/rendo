@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { uniqueClientIp } from "./database";
 
 // Aides des tests de l'écran P1 (ticket 008).
 
@@ -17,9 +18,7 @@ export function uniqueEmail(): string {
  * en parallèle ne partagent pas le même compteur « par adresse IP ».
  */
 export async function useOwnClientIp(page: Page): Promise<void> {
-  const bytes = randomUUID().replace(/-/g, "").slice(0, 6);
-  const ip = `10.${parseInt(bytes.slice(0, 2), 16)}.${parseInt(bytes.slice(2, 4), 16)}.${parseInt(bytes.slice(4, 6), 16)}`;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": uniqueClientIp() });
 }
 
 /** Nom du fichier du dernier e-mail d'une adresse (même règle que `outboxFileName` de `@rdv/integrations`). */
