@@ -87,6 +87,27 @@ async function proveNumber(page: Page, phone: string) {
   await pressContinue(page);
 }
 
+/** Nom mal tapé, puis corrigé, uniques : le lien attendu pour chacun est connu d'avance (ticket 060). */
+function uniqueNames() {
+  const word = randomUUID()
+    .slice(0, 8)
+    .replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)]!);
+  return {
+    typo: `Nadia Tasi ${word}`,
+    typoSlug: `nadia-tasi-${word}`,
+    corrected: `Nadia Tazi ${word}`,
+    correctedSlug: `nadia-tazi-${word}`,
+  };
+}
+
+/** L'adresse corrigée ouvre la page publique du professionnel ; l'ancienne répond « introuvable ». */
+async function expectOnlyCorrectedLinkOpens(page: Page, names: ReturnType<typeof uniqueNames>) {
+  const old = await page.request.get(`/${names.typoSlug}`);
+  expect(old.status()).toBe(404);
+  await page.goto(`/${names.correctedSlug}`);
+  await expect(page.getByText(names.corrected).first()).toBeVisible();
+}
+
 interface Stored {
   name: string;
   profession: string;
@@ -104,7 +125,7 @@ function stored(email: string): Stored {
 }
 
 for (const locale of ["fr", "ar"] as const) {
-  test(`${locale} : première saisie, retour depuis P3 : P2 rempli, la correction est enregistrée, puis P3`, async ({
+  test(`${locale} : première saisie, retour depuis P3 : P2 rempli, la correction est enregistrée, le lien suit le nom, puis P3`, async ({
     page,
     baseURL,
   }) => {
@@ -114,31 +135,33 @@ for (const locale of ["fr", "ar"] as const) {
       await page.reload();
     }
     const phone = uniqueMobile();
-    await fillProfile(page, { name: "Nadia Tasi", profession: "Coach", phone }, locale);
+    const names = uniqueNames();
+    await fillProfile(page, { name: names.typo, profession: "Coach", phone }, locale);
     await pressContinue(page, locale);
     await expect(page).toHaveURL(P3);
-    const { slug } = stored(email);
+    expect(stored(email).slug).toBe(names.typoSlug);
 
     await page.goBack();
     await expect(page).toHaveURL(P2);
-    await expect(nameField(page, locale)).toHaveValue("Nadia Tasi");
+    await expect(nameField(page, locale)).toHaveValue(names.typo);
     await expect(professionField(page, locale)).toHaveValue("Coach");
     expect(await digits(phoneField(page, locale))).toBe(phone.slice(4));
     // Toujours l'étape 1 de la mise en route.
     await expect(page.locator("header ol li")).toHaveCount(2);
 
     const corrected = uniqueMobile();
-    await fillProfile(page, { name: "Nadia Tazi", profession: "Pianiste", phone: corrected }, locale);
+    await fillProfile(page, { name: names.corrected, profession: "Pianiste", phone: corrected }, locale);
     await pressContinue(page, locale);
     await expect(page).toHaveURL(P3);
-    // Le lien de réservation ne change jamais (architecture, partie 5.5).
+    // Rien n'a encore montré le lien : il suit le nom (ticket 060, décision 63).
     expect(stored(email)).toEqual({
-      name: "Nadia Tazi",
+      name: names.corrected,
       profession: "Pianiste",
-      slug,
+      slug: names.correctedSlug,
       declared: corrected,
       proven: null,
     });
+    await expectOnlyCorrectedLinkOpens(page, names);
   });
 }
 
@@ -213,19 +236,23 @@ test("page restée ouverte, mise en route finie ailleurs : l'envoi est refusé a
 test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("retour depuis P3 : P2 rempli, la correction est enregistrée", async ({ page }) => {
+  test("retour depuis P3 : P2 rempli, la correction est enregistrée, le lien suit le nom", async ({
+    page,
+  }) => {
     const email = await signIn(page);
-    await nameField(page).fill("Nadia Tasi");
+    const names = uniqueNames();
+    await nameField(page).fill(names.typo);
     await phoneField(page).fill(typed(uniqueMobile()));
     await pressContinue(page);
     await expect(page).toHaveURL(P3);
     await page.goBack();
     await expect(page).toHaveURL(P2);
-    await expect(nameField(page)).toHaveValue("Nadia Tasi");
-    await nameField(page).fill("Nadia Tazi");
+    await expect(nameField(page)).toHaveValue(names.typo);
+    await nameField(page).fill(names.corrected);
     await pressContinue(page);
     await expect(page).toHaveURL(P3);
-    expect(stored(email).name).toBe("Nadia Tazi");
+    expect(stored(email)).toMatchObject({ name: names.corrected, slug: names.correctedSlug });
+    await expectOnlyCorrectedLinkOpens(page, names);
   });
 });
 
@@ -234,22 +261,24 @@ test.describe("preuve du numéro allumée @pro-whatsapp-on", () => {
     page,
   }) => {
     const email = await signIn(page);
+    const names = uniqueNames();
     const phone = uniqueMobile();
-    await fillProfile(page, { name: "Nadia Tasi", profession: "Coach", phone });
+    await fillProfile(page, { name: names.typo, profession: "Coach", phone });
     await pressContinue(page);
     await proveNumber(page, phone);
     await expect(page).toHaveURL(P3);
 
     await page.goBack();
     await expect(page).toHaveURL(P2);
-    await expect(nameField(page)).toHaveValue("Nadia Tasi");
+    await expect(nameField(page)).toHaveValue(names.typo);
     await expect(phoneField(page)).toHaveCount(0);
     await expect(page.getByText("Vérifié", { exact: true })).toBeVisible();
-    await fillProfile(page, { name: "Nadia Tazi", profession: "Pianiste" });
+    await fillProfile(page, { name: names.corrected, profession: "Pianiste" });
     await pressContinue(page);
     await expect(page).toHaveURL(P3);
     expect(stored(email)).toMatchObject({
-      name: "Nadia Tazi",
+      name: names.corrected,
+      slug: names.correctedSlug,
       profession: "Pianiste",
       declared: null,
       proven: phone,
@@ -261,17 +290,18 @@ test.describe("preuve du numéro allumée @pro-whatsapp-on", () => {
     page,
   }) => {
     const email = await signIn(page);
-    await fillProfile(page, { name: "Nadia Tasi", profession: "Coach", phone: uniqueMobile() });
+    const names = uniqueNames();
+    await fillProfile(page, { name: names.typo, profession: "Coach", phone: uniqueMobile() });
     await pressContinue(page);
     await waitForCodeStep(page, TEXTS.fr.codeTitle);
     await page.goto("/pro/profil");
-    await expect(nameField(page)).toHaveValue("Nadia Tasi");
+    await expect(nameField(page)).toHaveValue(names.typo);
     const phone = uniqueMobile();
-    await fillProfile(page, { name: "Nadia Tazi", profession: "Coach", phone });
+    await fillProfile(page, { name: names.corrected, profession: "Coach", phone });
     await pressContinue(page);
     await proveNumber(page, phone);
     await expect(page).toHaveURL(P3);
-    expect(stored(email)).toMatchObject({ name: "Nadia Tazi", proven: phone });
+    expect(stored(email)).toMatchObject({ name: names.corrected, slug: names.correctedSlug, proven: phone });
   });
 
   test("compte ouvert par WhatsApp, adresse prouvée : retour, P2 rempli, aucun nouveau code", async ({
@@ -395,6 +425,114 @@ test("codes suspendus : retour depuis P3, P2 rempli, la correction est enregistr
     proven: null,
   });
   expect(whatsAppMessagesTo(phone)).toEqual([]);
+});
+
+// Ticket 060 : le lien suit le nom jusqu'aux premiers créneaux, ou jusqu'à ce que Rendo le montre ; puis il est figé.
+
+/** Compte neuf, « nom mal tapé » enregistré sur P2 : la page est sur P3. */
+async function onboardWithTypo(page: Page) {
+  const email = await signIn(page);
+  const names = uniqueNames();
+  await fillProfile(page, { name: names.typo, profession: "Coach", phone: uniqueMobile() });
+  await pressContinue(page);
+  await expect(page).toHaveURL(P3);
+  return { email, names };
+}
+
+/** Corrige le nom sur P2, déjà ouvert. */
+async function correctName(page: Page, name: string) {
+  await waitForHydratedField(nameField(page));
+  await nameField(page).fill(name);
+  await pressContinue(page);
+  await expect(page).toHaveURL(P3);
+}
+
+test("lien « Retour » de P3 : le lien suit le nom ; créneaux enregistrés : il est figé, même créneaux retirés", async ({
+  page,
+}) => {
+  const { email, names } = await onboardWithTypo(page);
+  const back = page.getByRole("link", { name: "Retour", exact: true });
+  await back.click();
+  await correctName(page, names.corrected);
+  expect(stored(email)).toMatchObject({ name: names.corrected, slug: names.correctedSlug });
+
+  const saturday = page.getByRole("checkbox", { name: /Le samedi matin/ });
+  await waitForHydratedField(saturday);
+  await saturday.check();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page).toHaveURL(/\/pro$/);
+  await page.goto("/pro/creneaux");
+  await back.click();
+  await expect(page).toHaveURL(/\/pro\/profil\?depuis=creneaux$/);
+  await correctName(page, names.typo);
+  expect(stored(email)).toMatchObject({ name: names.typo, slug: names.correctedSlug });
+
+  runSql(
+    `DELETE FROM "WeeklyAvailability" WHERE "professionalId" = ` +
+      `(SELECT "id" FROM "Professional" WHERE "slug" = '${names.correctedSlug}');`,
+  );
+  await page.goto("/pro/profil?depuis=creneaux");
+  await correctName(page, `Salma ${names.corrected}`);
+  expect(stored(email)).toMatchObject({ name: `Salma ${names.corrected}`, slug: names.correctedSlug });
+});
+
+for (const { screen, path } of [
+  { screen: "P4 « Votre lien »", path: "/pro/lien" },
+  { screen: "P9 « Réglages »", path: "/pro/reglages" },
+  { screen: "P11 « Votre compte »", path: "/pro/reglages/compte" },
+]) {
+  test(`${screen} ouvert avant tout créneau, puis nom corrigé : le lien montré ne change pas et ouvre la page`, async ({
+    page,
+  }) => {
+    const { email, names } = await onboardWithTypo(page);
+    await page.goto(path);
+    await expect(
+      page
+        .locator("main")
+        .getByText(new RegExp(`/${names.typoSlug}`))
+        .first(),
+    ).toBeVisible();
+    await page.goto("/pro/profil");
+    await correctName(page, names.corrected);
+    expect(stored(email)).toMatchObject({ name: names.corrected, slug: names.typoSlug });
+    await page.goto(path);
+    await expect(
+      page
+        .locator("main")
+        .getByText(new RegExp(`/${names.typoSlug}`))
+        .first(),
+    ).toBeVisible();
+    await page.goto(`/${names.typoSlug}`);
+    await expect(page.getByText(names.corrected).first()).toBeVisible();
+  });
+}
+
+test("P3 et agenda ouverts, liens du menu préchargés puis survolés : rien n'est figé, le lien suit le nom", async ({
+  page,
+}) => {
+  const { email, names } = await onboardWithTypo(page);
+  /** Écrans qui montrent le lien, demandés d'avance par le navigateur ; réponses reçues en entier. */
+  const prefetched = new Set<string>();
+  const opened: string[] = [];
+  page.on("requestfinished", (request) => {
+    const { pathname } = new URL(request.url());
+    if (!["/pro/lien", "/pro/reglages", "/pro/reglages/compte"].includes(pathname)) return;
+    if (request.headers()["next-router-prefetch"]) prefetched.add(pathname);
+    else opened.push(pathname);
+  });
+  await page.goto("/pro");
+  // Le test ne passe pas à vide : le menu a bien demandé ces écrans d'avance.
+  await expect.poll(() => [...prefetched]).toEqual(expect.arrayContaining(["/pro/lien", "/pro/reglages"]));
+  for (const name of ["Votre lien", "Réglages"]) {
+    await page.getByRole("link", { name, exact: true }).locator("visible=true").first().hover();
+  }
+  await page.waitForLoadState("networkidle");
+  expect(opened).toEqual([]);
+
+  await page.goto("/pro/profil");
+  await correctName(page, names.corrected);
+  expect(stored(email)).toMatchObject({ name: names.corrected, slug: names.correctedSlug });
+  await expectOnlyCorrectedLinkOpens(page, names);
 });
 
 // Revue + QA : pages périmées, au second temps, avec `?retour=`, et sans JavaScript.

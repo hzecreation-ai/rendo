@@ -8,6 +8,7 @@ import {
   isAssignableSlug,
   isReservedSlug,
   isWellFormedSlug,
+  needsNewSlug,
   pickFreeSlug,
   slugBaseFromName,
   slugCandidates,
@@ -151,5 +152,24 @@ describe("création du lien à partir du nom (ticket 009, CA4)", () => {
       expect(isWellFormedSlug(random), random).toBe(true);
       expect(random).not.toMatch(/[01ilo]/);
     }
+  });
+});
+
+describe("nom corrigé pendant la mise en route : faut-il un autre lien ? (ticket 060)", () => {
+  it("autre début de lien : oui, y compris d'un nom arabe à un nom latin", () => {
+    expect(needsNewSlug("Nadia Tasi", "Nadia Tazi")).toBe(true);
+    expect(needsNewSlug("Nadia 2", "Nadia")).toBe(true);
+    expect(needsNewSlug("نادية التازي", "Nadia Tazi")).toBe(true);
+  });
+
+  it("même nom, accent, majuscule ou espace : non (CA2)", () => {
+    for (const name of ["Nadia Tazi", "Nadïa Tazi", "NADIA TAZI", " nadia  tazi "]) {
+      expect(needsNewSlug("Nadia Tazi", name), name).toBe(false);
+    }
+  });
+
+  it("nouveau nom sans lettre latine : non (CA4)", () => {
+    expect(needsNewSlug("نادية التازي", "نادية العلمي")).toBe(false);
+    expect(needsNewSlug("Nadia Tazi", "نادية التازي")).toBe(false);
   });
 });

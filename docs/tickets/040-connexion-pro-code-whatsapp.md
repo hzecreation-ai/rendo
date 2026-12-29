@@ -15,10 +15,10 @@ Comme professionnel : en créant ton compte, tu reçois un code sur WhatsApp qui
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 040-a | Le numéro est prouvé par un code WhatsApp sur P2 (second temps de l'écran) ; comptes qui n'ont qu'un numéro déclaré renvoyés sur P2 pour le prouver ; « la preuve l'emporte » ; plafond global de codes | rien (caché) | M | à faire |
-| 040-b | P1 : « Recevoir plutôt un code sur WhatsApp » ; un numéro prouvé ouvre son compte ; numéro inconnu → compte neuf → P2 demande et prouve l'adresse e-mail | rien (caché) | M | à faire |
-| 040-c | Réglages : « Connexion par WhatsApp », changer de numéro avec un code sur le nouveau | rien (caché) | S | à faire |
-| 040-y | Retouches demandées par le PO (numéro par paires, icône « œil barré », barre du bas) et tests avec l'interrupteur allumé (ajouté le 2026-12-24, architecte ; tiré du 040-z, sans compte) | rien (caché) | S | à faire |
+| 040-a | Le numéro est prouvé par un code WhatsApp sur P2 (second temps de l'écran) ; comptes qui n'ont qu'un numéro déclaré renvoyés sur P2 pour le prouver ; « la preuve l'emporte » ; plafond global de codes | rien (caché) | M | terminé, PR #102 |
+| 040-b | P1 : « Recevoir plutôt un code sur WhatsApp » ; un numéro prouvé ouvre son compte ; numéro inconnu → compte neuf → P2 demande et prouve l'adresse e-mail | rien (caché) | M | terminé, PR #104 |
+| 040-c | Réglages : « Connexion par WhatsApp », changer de numéro avec un code sur le nouveau | rien (caché) | S | terminé, PR #103 |
+| 040-y | Retouches demandées par le PO (numéro par paires, icône « œil barré », barre du bas) et tests avec l'interrupteur allumé (ajouté le 2026-12-24, architecte ; tiré du 040-z, sans compte) | rien (caché) | S | terminé, PR #126 |
 | 040-z | **Rendre visible** : interrupteur allumé en recette, essai réel sur le téléphone du porteur, chronométrage | la preuve du numéro et la connexion par WhatsApp apparaissent | S | à faire |
 
 ## Comment la fonction reste cachée

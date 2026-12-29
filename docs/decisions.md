@@ -251,6 +251,11 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     2. Le reste ne change pas : revue + QA verte, recette PO si requise, CI réellement verte, branche à jour ; accord du porteur pour `main`, les tags et les publications.
     3. Le code faisable sans les comptes du porteur est à finir avant le 30 décembre 2026.
 
+63. **Pendant la mise en route, l'adresse publique suit le nom corrigé** (2026-12-29). Question posée au porteur : « Pendant la mise en route, l'adresse publique doit-elle suivre le nom corrigé ? » Réponse : « Oui ». Donc :
+    1. Un professionnel qui tape « Nadia Tasi », puis corrige en « Nadia Tazi » avant la fin de la mise en route, reçoit l'adresse corrigée.
+    2. Ensuite, le lien ne change jamais, y compris depuis « Votre compte ».
+    3. Fait dans un petit ticket à part : 060.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.

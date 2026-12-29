@@ -13,14 +13,14 @@ Après avoir réservé, un client peut, s'il le veut, créer son compte en recev
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | en revue |
-| 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | à faire |
-| 027-c | Le client supprime son compte depuis C7 (ajouté le 2026-12-14, décision 20.3) | rien (caché) | S | à faire |
-| 027-d | Compte par e-mail sur C6 ; C7 sans numéro → « Ajouter mon numéro WhatsApp » ; fonction partagée `attachProvenPhone` (ajouté le 2026-12-15, décision 34) | rien (caché) | M | à faire |
-| 027-e | Ajouter son adresse e-mail depuis C7 ; fonction partagée `attachProvenEmail` (ajouté le 2026-12-15, décision 34) | rien (caché) | S | à faire |
-| 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | à faire |
-| 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) ; dépend du 013, ne bloque pas 027-z | rien (caché ; bloc Google absent sans clés Google) | S | à faire |
-| 027-x | Code de la proposition sur C3, numéro prérempli sur C6, liens « Mes rendez-vous », pages « Confidentialité » et `/suppression-compte` (ajouté le 2026-12-24, architecte ; tiré du 027-z, sans compte) | rien (caché) | M | à faire |
+| 027-a | Connexion du client par code WhatsApp (écran C6) et rattachement de ses fiches | rien (caché : aucun lien vers `/connexion`) | M | terminé, PR #94 |
+| 027-b | Écran C7 « Mes rendez-vous » | rien (caché) | S | terminé, PR #97 |
+| 027-c | Le client supprime son compte depuis C7 (ajouté le 2026-12-14, décision 20.3) | rien (caché) | S | terminé, PR #98 |
+| 027-d | Compte par e-mail sur C6 ; C7 sans numéro → « Ajouter mon numéro WhatsApp » ; fonction partagée `attachProvenPhone` (ajouté le 2026-12-15, décision 34) | rien (caché) | M | terminé, PR #101 |
+| 027-e | Ajouter son adresse e-mail depuis C7 ; fonction partagée `attachProvenEmail` (ajouté le 2026-12-15, décision 34) | rien (caché) | S | terminé, PR #99 |
+| 027-f | Numéro sans WhatsApp signalé après l'envoi du code (ajouté le 2026-12-19, architecte) | rien (caché) | S | terminé, PR #100 |
+| 027-g | Le client peut aussi « Continuer avec Google » sur C6 (ajouté le 2026-12-23, décision 56) ; dépend du 013, ne bloque pas 027-z | rien (caché ; bloc Google absent sans clés Google) | S | terminé, PR #114 (essai réel CA12 : attend les clés Google) |
+| 027-x | Code de la proposition sur C3, numéro prérempli sur C6, liens « Mes rendez-vous », pages « Confidentialité » et `/suppression-compte` (ajouté le 2026-12-24, architecte ; tiré du 027-z, sans compte) | rien (caché) | M | terminé, PR #132 |
 | 027-y | Codes de connexion envoyés par le client choisi par `WHATSAPP_MODE` (ajouté le 2026-12-24, architecte ; sans compte) | rien (caché) | S | terminé, PR #122 |
 | 027-z | **Rendre visible** : modèle `code_connexion` chez Meta, relecture arabe, interrupteur allumé en recette, essai réel (code sorti vers 027-x et 027-y le 2026-12-24) | le compte client apparaît | S | à faire |
 

@@ -415,6 +415,26 @@ export function forProfessional(db: DbClient, professionalId: string) {
       return db.professional.findUniqueOrThrow({ where: { id: professionalId } });
     },
 
+    /**
+     * Lien de réservation **à montrer au professionnel** (P4, P9, P11) : le fige pour toujours et le rend, en une
+     * seule instruction (ticket 060). Un écran ne montre jamais le lien lu par la garde : il pourrait encore changer.
+     */
+    async freezeSlug(): Promise<string> {
+      const [frozen] = await db.professional.updateManyAndReturn({
+        where: { id: professionalId, isSlugFollowingName: true },
+        data: { isSlugFollowingName: false },
+        select: { slug: true },
+      });
+      if (frozen) return frozen.slug;
+      // Déjà figé : rien à écrire, le lien lu est définitif.
+      const professional = await db.professional.findUnique({
+        where: { id: professionalId },
+        select: { slug: true },
+      });
+      if (!professional) throw new RecordNotFoundError("Professionnel");
+      return professional.slug;
+    },
+
     // --- Plages hebdomadaires -----------------------------------------------------------------------
 
     listWeeklyAvailabilities(): Promise<WeeklyAvailability[]> {
@@ -424,10 +444,19 @@ export function forProfessional(db: DbClient, professionalId: string) {
       });
     },
 
+    /** Ajoute une plage et fige le lien, comme `replaceWeeklySchedule` (ticket 060). */
     createWeeklyAvailability(availability: NewWeeklyAvailability): Promise<WeeklyAvailability> {
       // Champs recopiés un à un : un champ en trop (id, professionalId…) n'atteint jamais la base.
       const { weekday, startLocal, endLocal, mode } = availability;
-      return db.weeklyAvailability.create({ data: { weekday, startLocal, endLocal, mode, professionalId } });
+      return db.$transaction(async (tx) => {
+        await tx.professional.updateMany({
+          where: { id: professionalId },
+          data: { isSlugFollowingName: false },
+        });
+        return tx.weeklyAvailability.create({
+          data: { weekday, startLocal, endLocal, mode, professionalId },
+        });
+      });
     },
 
     /**
@@ -449,7 +478,8 @@ export function forProfessional(db: DbClient, professionalId: string) {
       await db.$transaction(async (tx) => {
         const { count } = await tx.professional.updateMany({
           where: { id: professionalId },
-          data: { appointmentDurationMin: schedule.appointmentDurationMin },
+          // Premiers créneaux : le lien ne suit plus le nom (ticket 060).
+          data: { appointmentDurationMin: schedule.appointmentDurationMin, isSlugFollowingName: false },
         });
         ensureTouched(count, "Professionnel");
         await tx.weeklyAvailability.deleteMany({ where: owned });

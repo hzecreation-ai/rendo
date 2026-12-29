@@ -11,6 +11,7 @@ import {
   isPhoneTakenByAnotherAccount,
   saveProfessionalProfile,
 } from "./pro-account";
+import { forProfessional } from "./professional-scope";
 import { findProfessionalBySlug } from "./public-lookups";
 import { uniquePhone } from "./testing";
 
@@ -335,5 +336,183 @@ describe("P2 avec la preuve du numéro (ticket 040-a)", () => {
       (await db.professional.findUniqueOrThrow({ where: { userId: other.id } })).declaredPhoneE164,
     ).not.toBeNull();
     await expect(clearDeclaredPhone(db, "pas-un-uuid")).resolves.toBeUndefined();
+  });
+});
+
+describe("pendant la mise en route, le lien suit le nom corrigé (ticket 060)", () => {
+  const save = (userId: string, name: string) => saveProfessionalProfile(db, userId, profile(name), random);
+  const slots = [{ weekday: 1, startLocal: "09:00", endLocal: "12:00", mode: "VIDEO" as const }];
+  const storedBy = (userId: string) => db.professional.findUniqueOrThrow({ where: { userId } });
+
+  /** Compte neuf, profil enregistré sur P2 avec ce nom. */
+  async function onboard(name: string) {
+    const user = await createUser();
+    return (await save(user.id, name)).professional;
+  }
+
+  it("nom corrigé : lien tiré du nouveau nom, ancienne adresse libérée, autant de fois qu'il faut (CA1)", async () => {
+    const word = uniqueWord();
+    const { userId, isSlugFollowingName } = await onboard(`Nadia Tasi ${word}`);
+    expect(isSlugFollowingName).toBe(true);
+    const { professional, isCreated } = await save(userId, `Nadia Tazi ${word}`);
+    expect(isCreated).toBe(false);
+    expect(professional).toMatchObject({
+      displayName: `Nadia Tazi ${word}`,
+      slug: `nadia-tazi-${word}`,
+      isSlugFollowingName: true,
+    });
+    expect((await findProfessionalBySlug(db, `nadia-tazi-${word}`))?.displayName).toBe(`Nadia Tazi ${word}`);
+    expect(await findProfessionalBySlug(db, `nadia-tasi-${word}`)).toBeNull();
+    // Un autre professionnel peut recevoir l'ancienne adresse.
+    expect((await onboard(`Nadia Tasi ${word}`)).slug).toBe(`nadia-tasi-${word}`);
+    expect((await save(userId, `Salma ${word}`)).professional.slug).toBe(`salma-${word}`);
+  });
+
+  it("même début de lien : inchangé, suffixe gardé même si l'adresse sans suffixe s'est libérée (CA2)", async () => {
+    const word = uniqueWord();
+    const first = await onboard(`Karim ${word}`);
+    const second = await onboard(`Karim ${word}`);
+    expect(second.slug).toBe(`karim-${word}-2`);
+    await save(first.userId, `Autre ${word}`);
+    for (const name of [`Karim ${word}`, `Kârim ${word}`, `KARIM ${word}`]) {
+      expect((await save(second.userId, name)).professional, name).toMatchObject({
+        displayName: name,
+        slug: `karim-${word}-2`,
+      });
+    }
+  });
+
+  it("lien voulu déjà pris : suffixe suivant ; son propre lien ne compte pas comme pris (CA3)", async () => {
+    const word = uniqueWord();
+    await onboard(word);
+    const other = await onboard(`Autre ${word}`);
+    const numbered = await onboard(`${word} 2`);
+    expect(numbered.slug).toBe(`${word}-2`);
+    expect((await save(numbered.userId, word)).professional.slug).toBe(`${word}-2`);
+    expect((await save(other.userId, word)).professional.slug).toBe(`${word}-3`);
+  });
+
+  it("nom sans lettre latine : lien gardé ; d'un nom arabe à un nom latin : lien tiré du nom (CA4)", async () => {
+    const word = uniqueWord();
+    const arabic = await onboard("نادية التازي");
+    expect((await save(arabic.userId, "نادية العلمي")).professional.slug).toBe(arabic.slug);
+    expect((await save(arabic.userId, `Nadia ${word}`)).professional.slug).toBe(`nadia-${word}`);
+    expect((await save(arabic.userId, "نادية التازي")).professional.slug).toBe(`nadia-${word}`);
+  });
+
+  it("créneaux enregistrés : lien figé, même s'ils sont retirés ensuite (CA5)", async () => {
+    const word = uniqueWord();
+    const { id, userId, slug } = await onboard(`Nadia Tasi ${word}`);
+    await forProfessional(db, id).replaceWeeklySchedule({
+      appointmentDurationMin: 60,
+      availabilities: slots,
+    });
+    const { professional } = await save(userId, `Nadia Tazi ${word}`);
+    expect(professional).toMatchObject({
+      displayName: `Nadia Tazi ${word}`,
+      slug,
+      isSlugFollowingName: false,
+    });
+    await db.weeklyAvailability.deleteMany({ where: { professionalId: id } });
+    expect((await save(userId, `Salma ${word}`)).professional.slug).toBe(slug);
+  });
+
+  it("créneaux enregistrés par la version précédente, sans figer : lien inchangé (filet de la migration)", async () => {
+    const word = uniqueWord();
+    const { id, userId, slug } = await onboard(`Nadia Tasi ${word}`);
+    await db.weeklyAvailability.create({ data: { ...slots[0]!, professionalId: id } });
+    expect((await save(userId, `Nadia Tazi ${word}`)).professional).toMatchObject({
+      slug,
+      isSlugFollowingName: true,
+    });
+  });
+
+  it("compte d'avant la migration, sans créneau : nom corrigé, lien inchangé (CA10)", async () => {
+    const user = await createUser();
+    const slug = `ancien-${uniqueWord()}`;
+    // Insertion sans la colonne, comme la version précédente.
+    await db.$executeRaw`
+      INSERT INTO "Professional" ("id", "userId", "displayName", "profession", "slug")
+      VALUES (${randomUUID()}::uuid, ${user.id}::uuid, 'Ancien', '', ${slug})`;
+    expect((await save(user.id, `Nouveau ${uniqueWord()}`)).professional).toMatchObject({
+      slug,
+      isSlugFollowingName: false,
+    });
+  });
+
+  it("numéro refusé à la correction : ni nom ni lien changés", async () => {
+    const phone = uniquePhone();
+    await saveProfessionalProfile(db, (await createUser()).id, profile("Premier", phone), random);
+    const before = await onboard(`Nadia ${uniqueWord()}`);
+    await expect(saveProfessionalProfile(db, before.userId, profile("Salma", phone), random)).rejects.toThrow(
+      PhoneTakenError,
+    );
+    expect(await storedBy(before.userId)).toEqual(before);
+  });
+
+  /** Bloque la ligne du professionnel, lance les opérations dans cet ordre, puis la libère : elles se croisent. */
+  async function crossOn(professionalId: string, operations: readonly (() => Promise<unknown>)[]) {
+    const pending: Promise<unknown>[] = [];
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "Professional" WHERE "id" = ${professionalId}::uuid FOR UPDATE`;
+      for (const operation of operations) {
+        const running = operation();
+        running.catch(() => undefined);
+        pending.push(running);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+    });
+    await Promise.all(pending);
+  }
+
+  for (const isNameFirst of [true, false]) {
+    const order = isNameFirst ? "nom d'abord" : "nom ensuite";
+
+    it(`nom corrigé pendant l'ouverture de P4 (${order}) : le lien montré est celui de la base, pour toujours (CA9)`, async () => {
+      const word = uniqueWord();
+      const { id, userId } = await onboard(`Nadia Tasi ${word}`);
+      const correct = () => save(userId, `Nadia Tazi ${word}`);
+      const shown: string[] = [];
+      const show = async () => void shown.push(await forProfessional(db, id).freezeSlug());
+      await crossOn(id, isNameFirst ? [correct, show] : [show, correct]);
+      expect(await storedBy(userId)).toMatchObject({ displayName: `Nadia Tazi ${word}`, slug: shown[0] });
+      expect((await save(userId, `Salma ${word}`)).professional.slug).toBe(shown[0]);
+    });
+
+    it(`nom corrigé pendant l'enregistrement des créneaux (${order}) : sans erreur, puis lien figé (CA9)`, async () => {
+      const word = uniqueWord();
+      const { id, userId } = await onboard(`Nadia Tasi ${word}`);
+      const correct = () => save(userId, `Nadia Tazi ${word}`);
+      const saveSlots = () =>
+        forProfessional(db, id).replaceWeeklySchedule({ appointmentDurationMin: 60, availabilities: slots });
+      await crossOn(id, isNameFirst ? [correct, saveSlots] : [saveSlots, correct]);
+      const after = await storedBy(userId);
+      expect(after).toMatchObject({ displayName: `Nadia Tazi ${word}`, isSlugFollowingName: false });
+      expect([`nadia-tasi-${word}`, `nadia-tazi-${word}`]).toContain(after.slug);
+      expect((await save(userId, `Salma ${word}`)).professional.slug).toBe(after.slug);
+    });
+  }
+
+  it("deux corrections simultanées : nom et lien viennent du même envoi (CA9)", async () => {
+    const word = uniqueWord();
+    const { id, userId } = await onboard(`Nadia Tasi ${word}`);
+    await crossOn(id, [() => save(userId, `Salma ${word}`), () => save(userId, `Karim ${word}`)]);
+    const { displayName, slug } = await storedBy(userId);
+    expect([
+      [`Salma ${word}`, `salma-${word}`],
+      [`Karim ${word}`, `karim-${word}`],
+    ]).toContainEqual([displayName, slug]);
+  });
+
+  it("deux professionnels vers le même lien au même instant : deux liens différents, sans erreur (CA9)", async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const word = uniqueWord();
+      const [first, second] = [await onboard(`Un ${word}`), await onboard(`Deux ${word}`)];
+      const saved = await Promise.all([first, second].map(({ userId }) => save(userId, `Nadia ${word}`)));
+      expect(saved.map(({ professional }) => professional.slug).sort()).toEqual([
+        `nadia-${word}`,
+        `nadia-${word}-2`,
+      ]);
+    }
   });
 });

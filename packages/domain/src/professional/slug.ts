@@ -158,3 +158,12 @@ export function pickFreeSlug(displayName: string, taken: ReadonlySet<string>): s
   }
   return null;
 }
+
+/**
+ * Pendant la mise en route, ce nouveau nom demande-t-il un autre lien (ticket 060) ? Non s'il donne le même début de
+ * lien (accent, majuscule), pour garder un suffixe ou un lien tiré au hasard ; non s'il n'a aucune lettre latine.
+ */
+export function needsNewSlug(currentName: string, newName: string): boolean {
+  const newBase = slugBaseFromName(newName);
+  return newBase !== "" && newBase !== slugBaseFromName(currentName);
+}

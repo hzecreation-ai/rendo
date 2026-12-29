@@ -260,8 +260,11 @@ model Professional {
   user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   displayName            String
   profession             String
-  /// Lien de réservation (`/{slug}`) ; ne change pas quand le nom change (partie 5.5).
+  /// Lien de réservation (`/{slug}`) ; suit le nom corrigé pendant la mise en route, puis ne change plus (ticket 060).
   slug                   String    @unique
+  /// Vrai à la création du profil sur P2 ; faux pour toujours dès les premiers créneaux enregistrés ou dès que Rendo
+  /// montre son lien au professionnel (P4, P9, P11). Rien ne la remet à vrai (ticket 060, décision 63).
+  isSlugFollowingName    Boolean   @default(false)
   /// Fuseau IANA, jamais un décalage fixe (ADR 006).
   timeZone               String    @default("Africa/Casablanca")
   locale                 Locale    @default(fr)

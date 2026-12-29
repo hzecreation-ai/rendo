@@ -2780,7 +2780,7 @@ Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test 
 
 | Id | Cas | Attendu | Test |
 |---|---|---|---|
-| B058-01 | première saisie, retour depuis P3, tout corrigé (fr, ar) ; sans JavaScript | P2 rempli, étape 1 sur 2 ; corrections en base, lien inchangé ; P3 | `retour-mise-en-route.spec.ts` |
+| B058-01 | première saisie, retour depuis P3, tout corrigé (fr, ar) ; sans JavaScript | P2 rempli, étape 1 sur 2 ; corrections en base, lien tiré du nom corrigé (ticket 060) ; P3 | `retour-mise-en-route.spec.ts` |
 | B058-02 | numéro d'un autre compte à la correction | refus sous le champ, saisie gardée, base inchangée | idem, `actions.int.test.ts` |
 | B058-03 | créneaux enregistrés : deux retours, ou adresse directe | agenda | idem |
 | B058-04 | numéro prouvé, ou compte ouvert par WhatsApp avec son adresse prouvée | P2 rempli, identifiant en lecture seule, aucun nouveau code, P3 | `retour-mise-en-route.spec.ts` |
@@ -2817,6 +2817,26 @@ Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm test
 **Règle** : aucun numéro ni adresse au hasard dans un test. Intégration : `uniquePhone()` (`@rdv/db/testing`). e2e : `uniqueMobile()`, `uniqueSpacedMobile()`, `uniqueCanadianPhone()`, `uniqueClientIp()` (`helpers/database.ts`), `uniqueEmail()`. Le préfixe 068 leur est réservé : ne pas l'employer pour un numéro fixe enregistré en base.
 
 Non couvert : Safari sur un vrai iPhone ou un vrai Mac.
+
+### 7.112 Le lien suit le nom pendant la mise en route (ticket 060) — décision 63 ; ticket 009 (CA4, CA6)
+Commandes : `pnpm --filter @rdv/domain test slug.test.ts` ; `pnpm --filter @rdv/db test pro-account professional-scope` ; `pnpm --filter @rdv/web test pro-link-freeze` ; `pnpm test:e2e retour-mise-en-route`. e2e : quatre navigateurs.
+
+| Id | Cas | Attendu | Test |
+|---|---|---|---|
+| T060-01 | nom corrigé après le retour de P3, par le navigateur (fr, ar) ou par « Retour » ; sans JavaScript ; preuve du numéro allumée, avant et après le code | lien tiré du nouveau nom, page publique ouverte ; ancienne adresse introuvable et de nouveau libre | `retour-mise-en-route.spec.ts`, `pro-account.int.test.ts` |
+| T060-02 | même nom, accent, majuscule ; adresse sans suffixe libérée | lien inchangé, suffixe gardé | `slug.test.ts`, `pro-account.int.test.ts` |
+| T060-03 | lien voulu déjà pris ; « X 2 » corrigé en « X » | suffixe suivant ; son propre lien ne compte pas comme pris | `pro-account.int.test.ts` |
+| T060-04 | arabe → arabe, latin → arabe, arabe → latin | inchangé, inchangé, tiré du nouveau nom | idem, `slug.test.ts` |
+| T060-05 | créneaux enregistrés, puis nom corrigé ; puis créneaux retirés de la base | nom changé, lien inchangé | idem, `retour-mise-en-route.spec.ts` |
+| T060-06 | P4, P9 ou P11 ouvert avant tout créneau, puis nom corrigé (un essai par écran) | lien inchangé, il ouvre la page | `retour-mise-en-route.spec.ts` |
+| T060-07 | P3 et agenda ouverts ; P4 et P9 demandés d'avance par le menu (vérifié), liens survolés | rien n'est figé, le lien suit le nom | idem |
+| T060-08 | nom corrigé pendant l'ouverture de P4, ou pendant l'enregistrement des créneaux, dans les deux ordres | aucune erreur ; le lien montré est celui de la base ; il ne bouge plus | `pro-account.int.test.ts` |
+| T060-09 | deux corrections simultanées ; deux professionnels vers le même lien | nom et lien du même envoi ; deux liens différents | idem |
+| T060-10 | compte inséré sans la colonne ; créneaux enregistrés par la version précédente ; numéro refusé | lien inchangé | idem |
+| T060-11 | `freezeSlug`, `replaceWeeklySchedule`, `createWeeklyAvailability` | colonne à faux ; même lien rendu deux fois ; autre professionnel non touché | `professional-scope.int.test.ts` |
+| T060-12 | garde-fou : écran de l'espace qui montre le lien sans `freezeSlug()`, ou qui lit `professional.slug` | refusé | `pro-link-freeze.test.ts` |
+
+Non couvert : essai sur appareil ; panne de la base pendant que P4 fige le lien (même chemin que la lecture impossible, `loadFailed`).
 
 ## 8. Fonctionnalité A (ticket NNN) — besoins AAA-1 (modèle de section)
 

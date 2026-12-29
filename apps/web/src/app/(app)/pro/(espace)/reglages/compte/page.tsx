@@ -77,8 +77,11 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
   const query = await searchParams;
   const now = new Date();
   const opening = readSubscriptionConfig(process.env, now);
-  const [summary, subscription] = await Promise.all([
-    forProfessional(getDb(), professional.id).getAccountDeletionSummary(now),
+  const scope = forProfessional(getDb(), professional.id);
+  const [slug, summary, subscription] = await Promise.all([
+    // Montrer le lien le fige (ticket 060) : la phrase « Votre lien ne change pas » est vraie.
+    scope.freezeSlug(),
+    scope.getAccountDeletionSummary(now),
     opening.isOpen ? getProfessionalSubscription(getDb(), professional.id, opening, now) : null,
   ]);
   const requestLocale = await getLocale();
@@ -91,7 +94,7 @@ export default async function ProAccountPage({ searchParams }: { searchParams: S
   ]);
   const loginPhone = proLoginPhoneOf(account);
   const isWhatsAppLoginOn = isProWhatsAppLoginVisible();
-  const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
+  const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), slug));
 
   // Champs : les clés de P2, un seul texte et une seule règle (fiche du ticket, « Textes exacts »).
   const labels: AccountLabels = {
