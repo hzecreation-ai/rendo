@@ -2812,6 +2812,7 @@ Commandes : `pnpm --filter @rdv/db test client-account.int.test.ts` ; `pnpm test
 | B060-02 | choisir « Mois », mois suivant, puis « Jour » | choix retenus ; la page entière n'est jamais relue | idem |
 | B060-03 | `POST` : affichage connu ; inconnu, absent, interrupteur éteint | même cookie que sans JavaScript, réponse 204 ; sinon aucun cookie | `affichage/route.test.ts` |
 | B060-04 | choisir « Mois » et ouvrir « Clients » aussitôt, puis revenir par le menu | « Clients » s'ouvre ; l'agenda revient en « Mois » | `agenda-mois.spec.ts` |
+| B060-05 | délai avant la barre de chargement, même si le clic est lent à traiter | entre 90 et 200 ms, mesuré depuis le début du clic (écouteur en phase de capture) | `indicateur-de-chargement.spec.ts` |
 
 **Règle** : aucun numéro ni adresse au hasard dans un test. Intégration : `uniquePhone()` (`@rdv/db/testing`). e2e : `uniqueMobile()`, `uniqueSpacedMobile()`, `uniqueCanadianPhone()`, `uniqueClientIp()` (`helpers/database.ts`), `uniqueEmail()`. Le préfixe 068 leur est réservé : ne pas l'employer pour un numéro fixe enregistré en base.
 

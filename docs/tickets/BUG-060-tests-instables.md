@@ -28,6 +28,18 @@
 
 **e2e** : la réservation du BUG-050 sert maintenant à tous les numéros marocains et canadiens et aux adresses IP. Les adresses e-mail étaient déjà uniques (UUID).
 
+## 3. `indicateur-de-chargement.spec.ts`, « barre entre 100 et 200 ms » (ajouté le 29/12/2026, branche `fix/BUG-059-heures-coupees`)
+
+**Obtenu** : en CI sur `develop`, webkit-phone, « Expected: >= 90, Received: 89 ».
+
+**Cause : le test.** Il notait l'instant du clic en phase de remontée, sur la fenêtre, donc après le produit, qui lance son délai de 100 ms pendant ce même clic. Sur une machine lente, le début était noté trop tard et le délai mesuré trop court.
+
+**Reproduit** : traitement du clic ralenti de 40 ms, 20 échecs sur 20 (environ 58 ms mesurés), sur les quatre navigateurs. Avec la correction, même ralentissement : 20 réussis sur 20.
+
+**Correction** : l'instant est noté en phase de capture, avant le produit. Bornes de 90 et 200 ms inchangées. Aucune autre spec ne mesure un délai de cette façon.
+
+**Vérifié** : 20 répétitions sur chacun des quatre navigateurs, 80 réussis sur 80 ; spec entière, 60 réussis sur 60.
+
 ## Tests
 - Agenda, les deux tests, 20 répétitions sur chacun des quatre navigateurs : 160 réussis sur 160.
 - `client-account.int.test.ts`, 20 lancements : 20 réussis.
