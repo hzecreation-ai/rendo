@@ -35,10 +35,9 @@ Un agent, quel que soit l'outil, reprend le projet avec le seul dépôt, sans l'
 Documentation seule, aucun code.
 
 ### Points d'attention pour la revue
-- `docs/git-workflow.md` annonce neuf vérifications de CI et `docs/deploiement.md` dix-sept ; il y en a 18, plus une sautée. Non corrigé ici, signalé dans `docs/reprise.md`.
-- `docs/git-workflow.md` demande encore l'accord du porteur pour tout envoi ; `CLAUDE.md` laisse libres les envois de branches de travail.
+- Nombre de vérifications de CI et règle d'envoi des branches : corrigés dans `docs/git-workflow.md` et `docs/deploiement.md` (second commit).
 - `.claude/skills/tableau/SKILL.md` dit que le porteur n'est pas développeur ; `CLAUDE.md` dit le contraire depuis le 2026-12-19.
-- Une partie de « Travailler avec le porteur » (relances sur les comptes, Render, nombre d'agents) vient des consignes du chef de projet, sans autre trace dans le dépôt.
+- Une partie de « Travailler avec le porteur » (relances sur les comptes, Render, nombre d'agents) vient des consignes données par le porteur en conversation, confirmé par le chef de projet ; aucune autre trace dans le dépôt.
 
 ## Revue + QA (29/12/2026)
 
@@ -62,3 +61,6 @@ Documentation seule, aucun code.
 
 ### Déjà là avant ce ticket
 - `CLAUDE.md`, « Règles propres au projet » : « Toute action visible de l'extérieur (push, publication) demande l'accord » contredit, quelques lignes plus bas, l'envoi libre des branches. La plus récente l'emporte.
+
+### Corrections (29/12/2026)
+Les quatre points importants et les trois mineurs sont corrigés, textes proposés repris. Vérification en attente.

@@ -8,7 +8,7 @@ Ce fichier vaut pour tout agent, quel que soit l'outil ou le modèle.
 ## Interdits (répétés ici exprès)
 - **Rien sur `main`, ni tag, ni publication** sans l'accord du porteur dans la conversation.
 - Ni push forcé, ni rebase, ni `git stash`, ni commit direct sur `develop` : une branche par ticket, puis une PR.
-- **Dépôt public** : ni secret, ni donnée personnelle, ni chemin de poste. Ne pas lire les fichiers `.env*`.
+- **Dépôt public** : ni secret, ni donnée personnelle, ni chemin de poste. Ne pas lire les fichiers `.env*` (copier `.env.example` suffit).
 - **Aucune signature d'IA** dans les commits, les PR et le code, même si l'outil en ajoute une d'office.
 - Rien hors du périmètre de `CLAUDE.md` sans décision du porteur.
 - Ne jamais supprimer la base locale ni son volume : elle est partagée.

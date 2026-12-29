@@ -14,19 +14,26 @@ L'ordre des comptes et les pas-à-pas sont dans `docs/deploiement.md`, « Ouvrir
 | Ticket | Attend |
 |---|---|
 | 012 E-mails réels | compte Resend et sa clé |
-| 021-z Rappels réels | nom de domaine, recette en payant, comptes Meta et clés. Commence par une PR faisable sans Meta, mais pas sans l'accord de dépense |
+| 021-z Rappels réels | nom de domaine, recette en payant, comptes Meta et clés, relecture de l'arabe des modèles avant leur dépôt. Commence par une PR faisable sans Meta, mais pas sans l'accord de dépense |
 | 022-z Visio réelle | 021-z ; webhook LiveKit Cloud à déclarer (projet et clés déjà posés) ; un iPhone emprunté |
 | 027-z Compte client visible | 021-z ; modèle de code accepté par Meta ; relecture de l'arabe (décision 55) |
 | 040-z Connexion WhatsApp du professionnel | 027-z |
 | 026 Play Store | saisie dans la console Google Play par le porteur (compte ouvert, décision 53) ; 028 pour le test fermé ; 12 testeurs si le compte est personnel |
-| 028 Production | 012, 021-z, 022-z, 027-z, 040-z ; domaine, comptes et clés de production, dépense |
+| 028 Production | 012, 021-z, 022-z, 027-z, 040-z ; domaine, comptes et clés de production, dépense ; vérification d'entreprise Meta (le délai le plus long, à lancer tôt) et numéro WhatsApp dédié |
 | 029 Vérification finale | tous les précédents ; un iPhone |
 | 059-z Ouvrir l'abonnement | 012, 028 ; quatre prix, consignes de paiement, statut fiscal, relecture de l'arabe |
+
+**Aucun de ces tickets ne peut commencer sans une action ou un accord du porteur.** Premiers possibles :
+- 012, dès que la clé Resend est posée ;
+- 021-z, première PR, dès l'accord de dépense ;
+- 059-z, temps 1 (administration en recette), dès que le porteur a posé ses réglages.
+
+Sinon : bugs trouvés et demandes du porteur.
 
 Hors tickets : entretiens avec de vrais professionnels avant de figer les prix ; formalité CNDP avant de vrais clients (`docs/tickets/LISEZMOI.md`, « Ce que tu devras faire toi-même »).
 
 ## Jamais vérifié
-- **Vrai téléphone** : seules les notifications ont été essayées (006, 024). Le reste, dont la visio à deux et l'appli Android du 025, ne l'a pas été.
+- **Vrai téléphone** : essayés par le porteur : notifications (006, 024), caméra et micro dans l'appli d'essai (006), une visio à deux en recette (022-z, 2026-12-18, appareils non précisés). Aucun essai noté pour le reste, dont l'appli Android du 025 et la visio en 4G ou sur iPhone.
 - **Lecteur d'écran** réel (TalkBack, VoiceOver) et iPhone.
 - **Arabe** : aucune relecture par une personne dont c'est la langue.
 - Connexion Google avec un vrai compte (013, CA7).
@@ -49,7 +56,7 @@ Regarder aussi les branches non fusionnées avant de prendre un numéro.
 - **Blueprint de la recette** : il ne suit pas `develop`, donc les changements de `render.yaml` n'arrivent pas en ligne (`docs/deploiement.md`, « Blueprint de la recette à remettre sur `develop` »).
 
 ## Travailler avec le porteur
-Ses règles générales sont hors du dépôt. L'essentiel :
+Ses règles générales sont hors du dépôt. L'essentiel, tiré des consignes qu'il a données en conversation :
 - **Lui répondre** en français, en le tutoyant, court et technique. Une question = une proposition par défaut.
 - **Écrans** : ne plus les lui faire valider (décision 62). L'équipe contrôle les captures.
 - **Fusions dans `develop`** : sans redemander, quand les conditions sont remplies (décision 48, `docs/git-workflow.md`). Lui signaler un point important ou un doute.
