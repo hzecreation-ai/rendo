@@ -1,6 +1,6 @@
 # BUG-059 — « Vos créneaux » : les heures des propositions se coupent au milieu, à 320 px et police à 200 %
 
-- **Statut** : revue + QA verte, corrections vérifiées ; PR #176, CI finale à passer
+- **Statut** : terminé, PR #176
 - **Gravité** : mineure
 - **Taille** : S
 - **Échéance** : avant la première version
