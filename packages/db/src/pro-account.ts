@@ -8,12 +8,13 @@ import {
   type Locale,
   generateShortSlug,
   isAssignableSlug,
+  needsNewSlug,
   pickFreeSlug,
   slugBaseFromName,
 } from "@rdv/domain";
 import type { DbClient } from "./client";
 import { PhoneTakenError, isUniqueViolationError } from "./errors";
-import type { Professional } from "./generated/prisma/client";
+import type { Prisma, Professional } from "./generated/prisma/client";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -144,26 +145,15 @@ export async function saveProfessionalProfile(
   randomIndex: (size: number) => number,
 ): Promise<SavedProfessionalProfile> {
   if (!UUID_PATTERN.test(userId)) throw new Error("Identifiant de compte invalide.");
-  const { displayName, profession, declaredPhoneE164, locale } = input;
+  const { declaredPhoneE164 } = input;
 
   for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
     if (declaredPhoneE164 && (await isPhoneTakenByAnotherAccount(db, userId, declaredPhoneE164))) {
       throw new PhoneTakenError();
     }
     try {
-      const existing = await db.professional.findUnique({ where: { userId }, select: { id: true } });
-      if (existing) {
-        const professional = await db.professional.update({
-          where: { userId },
-          data: { displayName, profession, declaredPhoneE164 },
-        });
-        return { professional, isCreated: false };
-      }
-      const slug = await chooseFreeSlug(db, displayName, randomIndex);
-      const professional = await db.professional.create({
-        data: { userId, displayName, profession, declaredPhoneE164, slug, locale },
-      });
-      return { professional, isCreated: true };
+      // `await` : une violation d'unicité doit être rattrapée ici.
+      return await db.$transaction((tx) => saveProfileOnce(tx, userId, input, randomIndex));
     } catch (error) {
       // Violation d'unicité : numéro pris entre-temps (on le redit au tour suivant), lien pris entre-temps (on en
       // choisit un autre), ou profil créé entre-temps par un double envoi (on le met à jour).
@@ -177,13 +167,62 @@ export async function saveProfessionalProfile(
 }
 
 /**
+ * Un essai d'enregistrement, dans une transaction. Profil déjà là : sa ligne est verrouillée **avant** de décider du
+ * lien, pour que la correction du nom, l'enregistrement des créneaux et l'affichage du lien passent l'un après l'autre
+ * (ticket 060). Nom et lien sont écrits ensemble.
+ */
+async function saveProfileOnce(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  input: ProfessionalProfileInput,
+  randomIndex: (size: number) => number,
+): Promise<SavedProfessionalProfile> {
+  const { displayName, profession, declaredPhoneE164, locale } = input;
+  const [locked] = await tx.$queryRaw<LockedProfile[]>`
+    SELECT "id", "displayName", "slug", "isSlugFollowingName"
+    FROM "Professional" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+  if (!locked) {
+    const slug = await chooseFreeSlug(tx, displayName, randomIndex);
+    const professional = await tx.professional.create({
+      data: { userId, displayName, profession, declaredPhoneE164, slug, locale, isSlugFollowingName: true },
+    });
+    return { professional, isCreated: true };
+  }
+  const slug = (await canSlugChange(tx, locked, displayName))
+    ? await chooseFreeSlug(tx, displayName, randomIndex, locked.slug)
+    : undefined;
+  const professional = await tx.professional.update({
+    where: { id: locked.id },
+    data: { displayName, profession, declaredPhoneE164, slug },
+  });
+  return { professional, isCreated: false };
+}
+
+type LockedProfile = Pick<Professional, "id" | "displayName" | "slug" | "isSlugFollowingName">;
+
+/**
+ * Le lien ne change que pendant la mise en route. « Aucun créneau » est un filet : pendant une mise en ligne, la version
+ * précédente enregistre des créneaux sans figer le lien.
+ */
+async function canSlugChange(
+  tx: Prisma.TransactionClient,
+  current: LockedProfile,
+  newName: string,
+): Promise<boolean> {
+  if (!current.isSlugFollowingName || !needsNewSlug(current.displayName, newName)) return false;
+  return (await tx.weeklyAvailability.count({ where: { professionalId: current.id } })) === 0;
+}
+
+/**
  * Premier lien libre tiré du nom (`nadia-tazi`, puis `nadia-tazi-2`…), sinon un lien court tiré au hasard. Les
- * liens déjà pris qui commencent comme le nom sont lus en une seule requête.
+ * liens déjà pris qui commencent comme le nom sont lus en une seule requête. `ownSlug` : lien actuel du professionnel
+ * qui corrige son nom, qui ne compte pas comme pris.
  */
 async function chooseFreeSlug(
-  db: DbClient,
+  db: Prisma.TransactionClient,
   displayName: string,
   randomIndex: (size: number) => number,
+  ownSlug?: string,
 ): Promise<string> {
   const base = slugBaseFromName(displayName);
   if (base !== "") {
@@ -191,7 +230,10 @@ async function chooseFreeSlug(
       where: { slug: { startsWith: base } },
       select: { slug: true },
     });
-    const slug = pickFreeSlug(displayName, new Set(taken.map((row) => row.slug)));
+    const slug = pickFreeSlug(
+      displayName,
+      new Set(taken.map((row) => row.slug).filter((taken) => taken !== ownSlug)),
+    );
     if (slug) return slug;
   }
   // 31 × 31⁷ liens possibles : un lien déjà pris deux fois de suite est en pratique impossible.

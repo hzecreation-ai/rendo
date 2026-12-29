@@ -1,3 +1,4 @@
+import { forProfessional, getDb } from "@rdv/db";
 import { formatClientPhone } from "@rdv/domain";
 import { DEFAULT_LOCALE, isLocale } from "@rdv/i18n";
 import type { Metadata } from "next";
@@ -96,10 +97,12 @@ function AccountValue({ name, profession }: { name: string; profession: string }
  */
 export default async function ProSettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const { user, account, professional } = await requireReadyPro();
-  const [query, subscription, t, tCommon, tSlots, tAccount, tTheme, tSubscription, requestLocale] =
+  const [query, subscription, slug, t, tCommon, tSlots, tAccount, tTheme, tSubscription, requestLocale] =
     await Promise.all([
       searchParams,
       readShownSubscription(professional.id, new Date()),
+      // Montrer le lien le fige (ticket 060).
+      forProfessional(getDb(), professional.id).freezeSlug(),
       getTranslations("proSettings"),
       getTranslations("common"),
       getTranslations("proSlots"),
@@ -111,7 +114,7 @@ export default async function ProSettingsPage({ searchParams }: { searchParams: 
   const locale = isLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
   const otherLocale = otherLocaleOf(locale);
   const notice = settingsNoticeOf(query[SAVED_PARAM]);
-  const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), professional.slug));
+  const link = displayedLinkOf(bookingLinkOf(siteOrigin(process.env), slug));
   // Ticket 040-c : ligne « Connexion par WhatsApp », seulement avec l'interrupteur allumé.
   const loginPhone = isProWhatsAppLoginVisible() ? proLoginPhoneOf(account) : null;
   // Lecture impossible : la ligne reste, sans l'état ; la page dit ce qui se passe.

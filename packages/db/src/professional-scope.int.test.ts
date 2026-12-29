@@ -150,6 +150,43 @@ describe("plages hebdomadaires", () => {
     expect((await world.b.getProfile())?.appointmentDurationMin).toBe(world.proB.appointmentDurationMin);
   });
 
+  it("créneaux enregistrés : le lien ne suit plus le nom, celui d'un autre professionnel n'est pas touché (060)", async () => {
+    const isFollowing = async (id: string) =>
+      (await db.professional.findUniqueOrThrow({ where: { id } })).isSlugFollowingName;
+    const { a, b } = world;
+    const [availability] = await a.listWeeklyAvailabilities();
+    const { weekday, startLocal, endLocal, mode } = availability!;
+    const slot = { weekday, startLocal, endLocal, mode };
+    for (const saveSlots of [
+      () => a.replaceWeeklySchedule({ appointmentDurationMin: 45, availabilities: [slot] }),
+      () => a.createWeeklyAvailability({ ...slot, weekday: 5 }),
+    ]) {
+      await db.professional.updateMany({
+        where: { id: { in: [a.professionalId, b.professionalId] } },
+        data: { isSlugFollowingName: true },
+      });
+      await saveSlots();
+      expect(await isFollowing(a.professionalId)).toBe(false);
+      expect(await isFollowing(b.professionalId)).toBe(true);
+    }
+  });
+
+  it("freezeSlug : fige et rend le lien de A, une seconde fois aussi, sans toucher B (060)", async () => {
+    const { a, b } = world;
+    await db.professional.updateMany({
+      where: { id: { in: [a.professionalId, b.professionalId] } },
+      data: { isSlugFollowingName: true },
+    });
+    const before = await a.getProfile();
+    expect(await a.freezeSlug()).toBe(before?.slug);
+    expect(await a.getProfile()).toEqual({ ...before, isSlugFollowingName: false });
+    expect(await a.freezeSlug()).toBe(before?.slug);
+    expect((await b.getProfile())?.isSlugFollowingName).toBe(true);
+    await expect(forProfessional(db, "00000000-0000-4000-8000-000000000000").freezeSlug()).rejects.toThrow(
+      RecordNotFoundError,
+    );
+  });
+
   it("replaceWeeklySchedule : une erreur en cours de route n'enregistre rien (transaction)", async () => {
     const before = await world.a.listWeeklyAvailabilities();
     await expect(

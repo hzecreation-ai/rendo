@@ -58,7 +58,8 @@ function getLinkNotice(
 
 /**
  * Ce que l'écran lit dans la base : le lien du professionnel, l'avertissement à montrer et la langue de son
- * compte (`Professional.locale`), celle du message prérempli (ticket 045).
+ * compte (`Professional.locale`), celle du message prérempli (ticket 045). Montrer le lien le fige (ticket 060) ; s'il ne
+ * peut pas être figé, il n'est pas montré.
  */
 async function readLinkScreen(): Promise<{
   slug: string;
@@ -67,12 +68,14 @@ async function readLinkScreen(): Promise<{
 } | null> {
   try {
     const { professional } = await requireReadyPro();
-    const [slots, subscription] = await Promise.all([
-      forProfessional(getDb(), professional.id).listWeeklyAvailabilities(),
+    const scope = forProfessional(getDb(), professional.id);
+    const [slug, slots, subscription] = await Promise.all([
+      scope.freezeSlug(),
+      scope.listWeeklyAvailabilities(),
       readShownSubscription(professional.id, new Date()),
     ]);
     return {
-      slug: professional.slug,
+      slug,
       notice: getLinkNotice(subscription, slots),
       accountLocale: professional.locale,
     };

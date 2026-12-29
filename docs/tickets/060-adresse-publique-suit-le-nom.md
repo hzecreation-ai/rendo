@@ -1,6 +1,6 @@
 # Ticket 060 — Pendant la mise en route, l'adresse publique suit le nom corrigé
 
-- **Statut** : à faire
+- **Statut** : en revue
 - **Taille** : S
 - **Étape** : 3 — Le professionnel prêt en deux minutes (ajouté le 2026-12-29)
 - **Ticket parent** : aucun
@@ -60,16 +60,16 @@ Oui, une seule, additive : `ALTER TABLE "Professional" ADD COLUMN "isSlugFollowi
 - Jeu de démonstration et comptes insérés par les tests : `false` par défaut, rien à changer.
 
 ## Critères d'acceptation
-- [ ] CA1 : « Nadia Tasi » enregistré, retour depuis P3 (lien « Retour » ou navigateur), « Nadia Tazi » enregistré : le lien devient `nadia-tazi`, sa page publique s'ouvre, `/nadia-tasi` répond « introuvable ». Même résultat, preuve du numéro éteinte ou allumée, y compris avant la saisie du code.
-- [ ] CA2 : P2 renvoyé avec le même nom, ou un nom qui donne le même début de lien (accent, majuscule) : lien inchangé. Un lien `nadia-tazi-2` reste `nadia-tazi-2`, même si `nadia-tazi` s'est libéré.
-- [ ] CA3 : lien voulu déjà pris : suffixe suivant, comme à la création. Son propre lien ne compte pas comme pris (« Nadia 2 », lien `nadia-2`, corrigé en « Nadia » avec `nadia` déjà pris : `nadia-2`, pas `nadia-3`).
-- [ ] CA4 : nom arabe corrigé en un autre nom arabe : même lien au hasard. Nom latin corrigé en nom arabe : lien inchangé. Nom arabe corrigé en nom latin : lien tiré du nouveau nom.
-- [ ] CA5 : créneaux enregistrés, puis nom corrigé sur P2 rouvert par « Retour » de P3 (`?depuis=creneaux`) : nom changé, lien inchangé. Même résultat si tous les créneaux sont ensuite retirés de la base.
-- [ ] CA6 : P4, P9 ou P11 ouvert avant tout créneau, puis nom corrigé sur P2 : lien inchangé, le lien montré ouvre toujours la page. Un essai par écran.
-- [ ] CA7 : ouvrir P3 ou l'agenda **sans** ouvrir P4, P9 ni P11 ne fige rien (le préchargement des liens du menu ne doit pas compter comme un affichage).
-- [ ] CA8 : corriger son nom dans « Votre compte » ne change jamais le lien (034, CA2, inchangé).
-- [ ] CA9 : correction du nom en même temps que l'enregistrement des créneaux, ou que l'ouverture de P4 : jamais d'erreur ; le lien ne bouge plus après, et le lien rendu à P4 est celui de la base. Deux corrections simultanées : nom et lien viennent du même envoi. Deux professionnels vers le même lien : deux liens différents.
-- [ ] CA10 : compte d'avant la migration, sans créneau : nom corrigé, lien inchangé.
+- [x] CA1 : « Nadia Tasi » enregistré, retour depuis P3 (lien « Retour » ou navigateur), « Nadia Tazi » enregistré : le lien devient `nadia-tazi`, sa page publique s'ouvre, `/nadia-tasi` répond « introuvable ». Même résultat, preuve du numéro éteinte ou allumée, y compris avant la saisie du code.
+- [x] CA2 : P2 renvoyé avec le même nom, ou un nom qui donne le même début de lien (accent, majuscule) : lien inchangé. Un lien `nadia-tazi-2` reste `nadia-tazi-2`, même si `nadia-tazi` s'est libéré.
+- [x] CA3 : lien voulu déjà pris : suffixe suivant, comme à la création. Son propre lien ne compte pas comme pris (« Nadia 2 », lien `nadia-2`, corrigé en « Nadia » avec `nadia` déjà pris : `nadia-2`, pas `nadia-3`).
+- [x] CA4 : nom arabe corrigé en un autre nom arabe : même lien au hasard. Nom latin corrigé en nom arabe : lien inchangé. Nom arabe corrigé en nom latin : lien tiré du nouveau nom.
+- [x] CA5 : créneaux enregistrés, puis nom corrigé sur P2 rouvert par « Retour » de P3 (`?depuis=creneaux`) : nom changé, lien inchangé. Même résultat si tous les créneaux sont ensuite retirés de la base.
+- [x] CA6 : P4, P9 ou P11 ouvert avant tout créneau, puis nom corrigé sur P2 : lien inchangé, le lien montré ouvre toujours la page. Un essai par écran.
+- [x] CA7 : ouvrir P3 ou l'agenda **sans** ouvrir P4, P9 ni P11 ne fige rien (le préchargement des liens du menu ne doit pas compter comme un affichage).
+- [x] CA8 : corriger son nom dans « Votre compte » ne change jamais le lien (034, CA2, inchangé).
+- [x] CA9 : correction du nom en même temps que l'enregistrement des créneaux, ou que l'ouverture de P4 : jamais d'erreur ; le lien ne bouge plus après, et le lien rendu à P4 est celui de la base. Deux corrections simultanées : nom et lien viennent du même envoi. Deux professionnels vers le même lien : deux liens différents.
+- [x] CA10 : compte d'avant la migration, sans créneau : nom corrigé, lien inchangé.
 - [ ] CA11 : tests ajoutés ; `pnpm check` et `pnpm test:e2e` verts.
 
 ## Conditions de vérification
@@ -114,3 +114,18 @@ Aucune.
 ## Décisions
 - 2026-12-29, porteur : décision 63 (voir « Besoin »).
 - 2026-12-29, architecte : le lien est aussi figé dès que Rendo le montre, même sans créneau ; un nom sans lettre latine garde le lien actuel ; ancienne adresse libérée sans redirection. À confirmer par le PO à la recette.
+
+## Réalisation (développeur, 2026-12-29)
+Conforme à la solution technique. `freezeSlug()` (périmètre du professionnel) fige et rend le lien ; `needsNewSlug()` (`slug.ts`) dit si le nouveau nom en demande un autre ; `saveProfessionalProfile` décide sous verrou de la ligne.
+
+**CA7** : le menu demande P4 et P9 d'avance, mais Next.js ne rend pas la page à ce moment-là. Le test vérifie que ces demandes ont bien eu lieu, puis que le lien suit encore le nom.
+
+**Migration vérifiée** sur la copie d'une base de tests de 3 412 professionnels, supprimée ensuite : liens et noms identiques avant et après, colonne à `false` partout ; nom corrigé sur 40 comptes sans créneau, liens inchangés. `freezeSlug()` n'envoie qu'un `UPDATE … RETURNING` (journal de PostgreSQL).
+
+**Contre-épreuve** : sans `FOR UPDATE`, l'essai « nom corrigé pendant l'ouverture de P4 » devient rouge.
+
+**Tests** (site construit, quatre navigateurs, aucun échec) : `retour-mise-en-route` 108 réussis ; P4, P9, P11 368 ; P2 et preuve du numéro 172 ; P3 et retours 212. `pnpm check` vert. Cas : `docs/tests.md`, partie 7.112.
+
+**Fichiers en plus de la liste** : `apps/web/src/pro-link-freeze.test.ts` (garde-fou).
+
+**Non vérifié** : suite e2e complète (CA11, laissée à la CI) ; appareil réel ; panne de la base pendant que P4 fige le lien.
