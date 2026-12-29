@@ -1,6 +1,6 @@
 # Ticket 061 — Reprise du projet par un autre agent
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #179
 - **Taille** : S
 - **Étape** : 10 — Prêt pour le pilote (ajouté le 2026-12-29)
 - **Ticket parent** : aucun
@@ -18,7 +18,7 @@ Un agent, quel que soit l'outil, reprend le projet avec le seul dépôt, sans l'
 ## Critères d'acceptation
 - [x] CA1 : `AGENTS.md`, 40 lignes au plus, renvoie à `CLAUDE.md` (seule référence des règles), puis à `docs/reprise.md`.
 - [x] CA2 : `README.md` : produit, pile technique, prérequis, lancement, tests, plan du dépôt, liens.
-- [ ] CA3 : `docs/reprise.md` : état daté, tickets restants, non vérifié, numéros libres, pièges, façon de travailler, rôles.
+- [x] CA3 : `docs/reprise.md` : état daté, tickets restants, non vérifié, numéros libres, pièges, façon de travailler, rôles.
 - [x] CA4 : modèle de PR aligné sur les décisions 48 et 62.
 - [x] CA5 : `CLAUDE.md` : liste des documents et état des jalons seulement ; aucune règle changée.
 - [x] CA6 : chemins cités existants, commandes connues, Prettier vert, aucune donnée personnelle.
@@ -41,7 +41,7 @@ Documentation seule, aucun code.
 
 ## Revue + QA (29/12/2026)
 
-**Verdict : rouge.** Reprise fluide dans l'ensemble, mais `docs/reprise.md` donne un état faux sur un point et incomplet sur trois. Corrections de texte seulement.
+**Verdict : vert après corrections** (second passage en fin de section). Premier passage : **rouge**. Reprise fluide dans l'ensemble, mais `docs/reprise.md` donne un état faux sur un point et incomplet sur trois. Corrections de texte seulement.
 
 ### Critères
 - CA1, CA2, CA4, CA5, CA6 : ✅ (liens, chemins, titres de section et numéros libres contrôlés ; `pnpm install --frozen-lockfile`, `pnpm format:check` et `pnpm lint` verts).
@@ -63,4 +63,7 @@ Documentation seule, aucun code.
 - `CLAUDE.md`, « Règles propres au projet » : « Toute action visible de l'extérieur (push, publication) demande l'accord » contredit, quelques lignes plus bas, l'envoi libre des branches. La plus récente l'emporte.
 
 ### Corrections (29/12/2026)
-Les quatre points importants et les trois mineurs sont corrigés, textes proposés repris. Vérification en attente.
+Les quatre points importants et les trois mineurs sont corrigés, textes proposés repris.
+
+### Second passage (29/12/2026)
+**Verdict : vert.** Les quatre points importants et les trois mineurs sont corrigés dans `30fdda9` ; rien d'autre n'a bougé. CA3 tenu. L'origine des trois consignes sans trace est attestée par le chef de projet, non vérifiable dans le dépôt. Reste CA7, à lire sur la PR.
