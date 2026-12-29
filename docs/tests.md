@@ -2768,10 +2768,11 @@ Commande : `pnpm test:e2e heures-entieres`.
 | B059-04 | écran d'annulation ; encadré de confirmation dans les deux autres thèmes | aucune heure ni aucun mot coupé, dans le message comme dans les boutons | idem |
 | B059-07 | boutons des clients, de « Votre lien », des Réglages, des suppressions et des pages introuvables | aucun mot coupé | idem |
 | B059-05 | propositions et cartes de l'agenda vide, thèmes « Nuit et safran » et « Encre » | comme B059-01 et B059-02 | idem |
+| B059-08 | carte « Messages WhatsApp » du rendez-vous, thèmes « Nuit et safran » et « Encre » | aucun mot coupé (« Réponse ») | idem |
 | B059-06 | propositions en police large, 320 px, 100 % et 200 % | rien ne dépasse | `creneaux-sans-visio.spec.ts` |
-| 059R-15 | plages ajoutées à la main (mercredi, puis lundi) et refusées | liens de l'encadré dans l'ordre de la semaine, puis des heures | `creneaux-sans-visio.spec.ts` |
+| 059R-21 | plages ajoutées à la main (mercredi, puis lundi) et refusées | liens de l'encadré dans l'ordre de la semaine, puis des heures | `creneaux-sans-visio.spec.ts` |
 
-Non couvert : « Réponse » coupé dans la carte « Messages WhatsApp » du rendez-vous à 320 px et 200 %, thème « Nuit et safran » (connu) ; appareil réel.
+Non couvert : appareil réel.
 
 ### 7.109 Retour vers « Votre profil » pendant la mise en route (BUG-058) — ticket 009 (CA6)
 Commandes : `pnpm test:e2e retour-mise-en-route` ; `pnpm --filter @rdv/web test pro-profile profil/actions`. Quatre navigateurs ; preuve du numéro éteinte, allumée, codes suspendus.
