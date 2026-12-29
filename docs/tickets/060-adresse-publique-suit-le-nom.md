@@ -1,6 +1,6 @@
 # Ticket 060 — Pendant la mise en route, l'adresse publique suit le nom corrigé
 
-- **Statut** : en revue
+- **Statut** : terminé, PR #178
 - **Taille** : S
 - **Étape** : 3 — Le professionnel prêt en deux minutes (ajouté le 2026-12-29)
 - **Ticket parent** : aucun
@@ -70,7 +70,7 @@ Oui, une seule, additive : `ALTER TABLE "Professional" ADD COLUMN "isSlugFollowi
 - [x] CA8 : corriger son nom dans « Votre compte » ne change jamais le lien (034, CA2, inchangé).
 - [x] CA9 : correction du nom en même temps que l'enregistrement des créneaux, ou que l'ouverture de P4 : jamais d'erreur ; le lien ne bouge plus après, et le lien rendu à P4 est celui de la base. Deux corrections simultanées : nom et lien viennent du même envoi. Deux professionnels vers le même lien : deux liens différents.
 - [x] CA10 : compte d'avant la migration, sans créneau : nom corrigé, lien inchangé.
-- [ ] CA11 : tests ajoutés ; `pnpm check` et `pnpm test:e2e` verts.
+- [x] CA11 : tests ajoutés ; `pnpm check` et `pnpm test:e2e` verts.
 
 ## Conditions de vérification
 Aucun changement d'affichage : téléphone et ordinateur, `fr` et `ar`, sur le parcours de CA1 seulement. Avec et sans JavaScript.
@@ -169,3 +169,18 @@ Sept mutations, toutes rouges, puis annulées : sans verrou (1 test rouge) ; cr�
 
 ### Non vérifié
 - Appareil réel ; panne de la base pendant que P4 fige le lien ; salle de visio.
+
+## Recette PO (2026-12-29) : ACCEPTÉ
+Conforme à la décision 63. Recette sur lecture de la fiche, du code et des textes, sans test lancé.
+
+| Règle | Côté professionnel | Côté client |
+|---|---|---|
+| 1. Lien figé dès que Rendo le montre (P4, P9, P11), même sans créneau : **confirmé** | Un lien qu'il a pu copier ou envoyer ne change plus sans qu'il le sache. | Le lien reçu ouvre toujours la bonne page. |
+| 2. Nom corrigé en lettres arabes, lien actuel gardé : **confirmé** | Un lien lisible se dicte et se reconnaît mieux qu'un lien au hasard. | La page montre le nom corrigé, en arabe ; seule l'adresse reste en lettres latines. |
+| 3. Ancienne adresse libérée tout de suite, sans redirection : **confirmé** | Rendo ne la lui a jamais montrée, il n'a donc rien à prévenir. | Personne ne l'a reçue de Rendo ; une redirection garderait en vie une faute de frappe et bloquerait l'adresse pour un autre professionnel. |
+
+**Limites acceptées**
+- Le professionnel qui ouvre « Votre lien », « Réglages » ou « Votre compte » avant de corriger sa faute garde l'adresse fautive. C'est le prix de la règle 1. Son nom, lui, est corrigé partout.
+- Une faute en lettres latines suivie d'un nom arabe reste dans l'adresse. Tant que le lien n'est pas figé, un nouveau nom en lettres latines la corrige.
+
+**Textes existants, relus en français et en arabe** (P2, P4, P9, P11, agenda, « Confidentialité », page introuvable) : tous restent vrais.
