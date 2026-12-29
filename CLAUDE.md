@@ -104,7 +104,7 @@ Les agents démarrent sans mémoire : **tout ce qui compte est écrit dans `docs
 - [x] Architecture validée le 2026-12-14 (« Je valide tout » ; `docs/architecture.md`, ADR 001 à 006)
 - [x] Découpage en étapes validé le 2026-12-14 (« Je valide tout » ; 10 étapes, 53 tickets, `docs/tickets/LISEZMOI.md`)
 - [x] Identité visuelle validée le 2026-12-14 : trois thèmes (`docs/design/themes.md`, « Argile » par défaut) et identité du produit, piste « Carnet » (`docs/design/identite-du-produit.md`)
-- [ ] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14, étape 4 le 2026-12-15, étape 5 le 2026-12-16, étape 6 le 2026-12-17, étape 7 le 2026-12-18, étapes 8 et 9 le 2026-12-19, étape 11 (administration et abonnement) le 2026-12-28 (`docs/design/maquettes/`)
+- [x] Maquettes des écrans validées au fil des étapes : étape 3 validée le 2026-12-14, étape 4 le 2026-12-15, étape 5 le 2026-12-16, étape 6 le 2026-12-17, étape 7 le 2026-12-18, étapes 8 et 9 le 2026-12-19, étape 11 (administration et abonnement) le 2026-12-28 (`docs/design/maquettes/`) ; depuis cette date, contrôlées par l'équipe (décision 62)
 - [ ] Entretiens avec 15 à 20 vrais professionnels faits le <!-- date --> (avant de figer le prix et la liste des fonctionnalités ; ne bloquent pas l'architecture — décision du 2026-12-14)
 - Relecture professionnelle des valeurs [P] : **sans objet** (domaine classé « courant » par le porteur le 2026-12-14 ; voir « Domaine métier et niveau de risque »)
 - [ ] Première version livrée le <!-- date -->
@@ -223,6 +223,8 @@ Quand l'essayer : avant la PR pour tout changement visible ; après chaque fusio
 - Les fonctionnalités au-delà de la première version.
 
 ## Documents
+- Entrée pour tout agent, quel que soit l'outil : `AGENTS.md` (renvoie ici) ; présentation du dépôt : `README.md`
+- **Reprendre le projet** (état daté, ce qui reste, pièges, façon de travailler) : `docs/reprise.md`
 - **Décisions du porteur** (journal daté, avec ses mots) : `docs/decisions.md`
 - **Décisions d'architecture** (ADR, écrites par l'architecte) : le dossier `docs/decisions/`
 - Besoins : `docs/besoins.md` (validé le 2026-12-14) ; sources métier : `docs/sources.md`
