@@ -1,6 +1,6 @@
 # BUG-060 — Deux tests échouent de temps en temps, dont un par la faute du produit (Safari ramenait sur l'agenda)
 
-- **Statut** : revue + QA à faire
+- **Statut** : revue + QA verte le 29/12/2026 ; CI à confirmer (entrée en visio)
 - **Gravité** : mineure (produit : gêne rare sur Safari ; test : CI rouge sans raison)
 - **Trouvé le** : 28/12/2026, pendant les tickets 059 (QA du 059-j pour l'agenda)
 - **Tickets liés** : 016-c, 059-j, BUG-045, BUG-050
@@ -44,3 +44,28 @@
 - `pnpm --filter @rdv/db test client-account.int.test.ts`
 - `pnpm test:e2e agenda-mois -g "mémoire par appareil|sans relire" --repeat-each=20 --workers=2`
 - Sur Safari : choisir « Mois », puis ouvrir aussitôt une autre page.
+
+## Revue + QA (29/12/2026) : VERT
+**Cause confirmée.** Ancien code remis le temps de l'essai, seconde lecture ralentie de 1,5 s : l'agenda revient à la place de « Clients » 10 fois sur 10 sur WebKit, 0 sur 10 sur Chromium ; l'action est bien suivie d'une relecture de page. Avec le correctif : 20 réussis sur 20, aucune relecture.
+
+**Produit.** Mêmes options de cookie avec et sans JavaScript ; rien de retenu si l'interrupteur est éteint ou la valeur inconnue. Un appel depuis un autre site ne peut changer, au pire, que cette préférence, comme avec le lien d'avant.
+
+**Corrigé pendant la revue (tests seulement)**
+- Le nouveau test « mêmes options que sans JavaScript » était lui-même instable : il comparait deux échéances de cookie à la milliseconde (1 échec relevé). Horloge arrêtée dans ce test.
+- `profil/actions.int.test.ts` tirait encore ses numéros au hasard : il emploie `uniquePhone()`.
+- Test ajouté : quitter l'agenda aussitôt après le choix, puis y revenir par le menu.
+- Cinq commentaires restés sans leur fonction, retirés.
+
+**Numéros uniques.** 24 fichiers lancés ensemble : 24 numéros de fichier différents, aucun doublon. En e2e, la réservation par fichier vaut entre processus.
+
+**Contre-épreuves**, toutes rouges, code remis : action serveur remise ; interrupteur ignoré ; valeur inconnue acceptée ; options du cookie retirées.
+
+**Rejoué**
+- e2e `agenda-*` et `retour-*` : 368 réussis, 72 sautés.
+- e2e `reserver-sans-compte`, `proposition-compte-client`, `site-installable`, `votre-profil`, `notifications`, `agenda-mois` : 545 réussis, 107 sautés.
+- Les tests d'origine de l'agenda et le nouveau, 8 répétitions sur quatre navigateurs : 96 réussis.
+- `client-account.int.test.ts` : 15 lancements réussis sur 15. Tests d'intégration touchés : verts après la correction ci-dessus.
+- e2e `administration-suspension`, `votre-abonnement` : 83 réussis, 3 sautés, 2 échecs, au même endroit dans les deux langues (« compte suspendu », CA7) : la salle de visio ne s'ouvre pas. LiveKit est absent de ce poste ; **à confirmer en CI**, comme les deux échecs du développeur, non rejoués.
+- `pnpm check` : laissé à la CI.
+
+**Guide d'ouverture (059-z, CA10).** Relu contre le code : textes d'écran, retrait et remise de la date, lecture des prix, plafond d'e-mails, pages publiques. Rien à corriger ; ni valeur réelle, ni détail exploitable. Les écrans de Render n'ont pas été essayés.

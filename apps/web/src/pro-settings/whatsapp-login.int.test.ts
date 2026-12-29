@@ -48,7 +48,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel (série des tests). */
 /** Saisie à la marocaine (« 06… ») du numéro E.164. */
 const typed = (e164: string) => `0${e164.slice(4)}`;
 

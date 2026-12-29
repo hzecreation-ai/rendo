@@ -13,6 +13,7 @@ function remember(query: string) {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 describe("route du sélecteur d'affichage", () => {
@@ -85,6 +86,8 @@ describe("route du sélecteur d'affichage", () => {
 describe("choix retenu avec JavaScript (POST)", () => {
   it("retient l'affichage, avec les mêmes options que sans JavaScript, et répond sans contenu", () => {
     vi.stubEnv("AGENDA_VIEWS_VISIBLE", "true");
+    // Horloge arrêtée : l'échéance du cookie, à la milliseconde, est la même pour les deux appels.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const response = remember("?view=month");
     expect(response.status).toBe(204);
     expect(response.headers.get("location")).toBeNull();

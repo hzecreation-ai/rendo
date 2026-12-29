@@ -45,7 +45,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel. */
 /** Forme tapée sur P2 (« 06 … »). */
 const typed = (e164: string) => `0${e164.slice(4)}`;
 const uniqueEmail = () => `pro-${randomUUID()}@example.com`;

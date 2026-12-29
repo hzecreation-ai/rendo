@@ -734,6 +734,31 @@ test.describe("agenda : mise en service des trois affichages (interrupteur allum
     expect(pageReads).toEqual([]);
   });
 
+  test("choix de l'affichage : retenu en quittant la page aussitôt, et au retour par le menu", async ({
+    page,
+    context,
+  }) => {
+    await openAgenda(page, { path: AGENDA_PATH });
+    await waitForHydration(page);
+    // Un lien suivi dans la foulée du choix, sans rien attendre.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('a[href*="affichage?view=month"]')!.click();
+      location.assign("/pro/clients");
+    });
+    await expect(page).toHaveURL(/\/pro\/clients$/);
+    await expect.poll(() => agendaViewCookie(context)).toBe("month");
+    await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await expect(ui.view(page, "month")).toHaveAttribute("aria-current", "true");
+    // Le choix fait pendant la visite vaut aussi pour les pages déjà vues, gardées par le navigateur.
+    await waitForHydration(page);
+    await ui.view(page, "day").click();
+    await expect.poll(() => agendaViewCookie(context)).toBe("day");
+    await page.getByRole("link", { name: "Clients", exact: true }).click();
+    await expect(page).toHaveURL(/\/pro\/clients$/);
+    await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await expect(ui.view(page, "day")).toHaveAttribute("aria-current", "true");
+  });
+
   test("affichage Jour, interrupteur allumé : flèches et « Aujourd'hui » gardent ?view=day", async ({
     page,
   }) => {

@@ -60,7 +60,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel. */
 const uniqueEmail = () => `pro-${randomUUID()}@example.com`;
 /** Le numéro tel qu'un professionnel le tape sur P1 (« 06 61 23 45 67 »). */
 const typed = (e164: string) => `0${e164.slice(4, 5)} ${e164.slice(5)}`;

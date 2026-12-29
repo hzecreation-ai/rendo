@@ -46,7 +46,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel. */
 const uniqueEmail = () => `client-${randomUUID()}@example.com`;
 
 /** Code reçu dans le dernier e-mail du faux service (il est dans l'objet). */

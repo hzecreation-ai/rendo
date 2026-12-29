@@ -44,7 +44,6 @@ afterAll(async () => {
   if (databaseUrl) await dropTestDatabase(databaseUrl);
 });
 
-/** Mobile marocain fictif, différent à chaque appel. */
 const uniqueEmail = (prefix = "client") => `${prefix}-${randomUUID()}@example.com`;
 
 /** Compte client créé par un code WhatsApp (027-a), et en-têtes portant son cookie de session. */
