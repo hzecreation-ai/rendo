@@ -13,11 +13,11 @@ Le jour d'un rendez-vous en visio, ton client appuie sur « Rejoindre la visio �
 ## Découpage
 | Sous-ticket | Contenu | Ce qui change pour l'utilisateur | Taille | Statut |
 |---|---|---|---|---|
-| 022-a | Service LiveKit : interface, faux, serveur LiveKit local pour les tests, webhooks | rien (caché) | S | à faire |
-| 022-b | Accès à la salle : fenêtre, jeton d'accès, 2 participants, comptage des minutes | rien (caché) | M | à faire |
-| 022-c | Écran C5 « Visio » : entrée, salle à deux, caméra refusée | rien (caché : adresse refusée tant que la visio est cachée) | M | à faire |
-| 022-e | Écran C5 : réseau faible, navigateur incompatible, refus du serveur (ajouté le 2026-12-14, découpage de 022-c) | rien (caché) | S | à faire |
-| 022-d | Boutons « Rejoindre la visio » : rappel, écran C4, écran P6 | rien (caché derrière l'interrupteur) | S | à faire |
+| 022-a | Service LiveKit : interface, faux, serveur LiveKit local pour les tests, webhooks | rien (caché) | S | terminé, PR #45 |
+| 022-b | Accès à la salle : fenêtre, jeton d'accès, 2 participants, comptage des minutes | rien (caché) | M | terminé, PR #51 |
+| 022-c | Écran C5 « Visio » : entrée, salle à deux, caméra refusée | rien (caché : adresse refusée tant que la visio est cachée) | M | terminé, PR #54 |
+| 022-e | Écran C5 : réseau faible, navigateur incompatible, refus du serveur (ajouté le 2026-12-14, découpage de 022-c) | rien (caché) | S | terminé, PR #60 |
+| 022-d | Boutons « Rejoindre la visio » : rappel, écran C4, écran P6 | rien (caché derrière l'interrupteur) | S | terminé, PR #57 |
 | 022-z | **Rendre visible** : LiveKit Cloud réel, essais Android et iPhone | la visio apparaît | S | à faire |
 
 ## Comment la fonction reste cachée
