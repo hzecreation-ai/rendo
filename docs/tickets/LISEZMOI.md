@@ -19,7 +19,7 @@
 - **10 étapes** (11 depuis le 2026-12-28), **67 tickets** (31 de taille M, 36 de taille S ; le 043, de taille S, ajouté le 2026-12-17 ; le 041 et le 042, de taille S, ajoutés le 2026-12-16 ; le 032-b et le 009 sont passés de S à M le 2026-12-15 ; le 011-b, de taille S, ajouté le 2026-12-15 après ta décision 38 ; le 016, de taille M, remplacé le 2026-12-15 par trois tickets M, 016-a, 016-b et 016-c, après tes décisions 40 et 42) et **6 fiches parent** (thèmes, agenda, rappels, visio, compte client, connexion du professionnel par WhatsApp).
 - *Le 2026-12-24* : **15 sous-tickets de plus** (4 M, 11 S), tirés de tickets existants : aucun travail nouveau pour le périmètre, seulement le code séparé de ce qui attend tes comptes. Le compte ci-dessus est celui d'avant cet ajout ; avec eux, **82 tickets** (35 M, 47 S). Le même jour, le **058** (S) s'y ajoute : **83 tickets** (35 M, 48 S).
 - *Le 2026-12-28* : **étape 11**, 19 sous-tickets (12 M, 7 S) et une fiche parent de plus. Avec eux, **102 tickets** (47 M, 55 S).
-- *Le 2026-12-29* : le 060, de taille S. Avec lui, **103 tickets** (47 M, 56 S).
+- *Le 2026-12-29* : le 060 et le 061, de taille S. Avec eux, **104 tickets** (47 M, 57 S).
 - *Mis à jour le 2026-12-15 après tes décisions 34 et 35* (e-mail et numéro obligatoires pour le professionnel, au choix pour le client, uniques) : le 009 grossit (le numéro WhatsApp sur « Votre profil ») ; le 040 devient une fiche parent de quatre petits tickets (040-a à 040-z) ; deux tickets client de plus (027-d, 027-e). Soit **5 tickets de plus**. Ce matin : 41 tickets ; **12 de plus**, venus de tes décisions et de l'avis du PO ; puis le 038, petit rangement technique ajouté par le tech-lead, et le 039, petit ticket technique ajouté par l'architecte après le 007 (rien de visible pour toi) ; puis le **040** le 2026-12-15 (ta décision 33 : le professionnel peut aussi entrer avec un code reçu sur WhatsApp, à l'étape 9).
 - Un **ticket** = un petit morceau de travail fait par un agent, vérifié, puis ajouté au produit. Taille **S** = une demi-journée d'agent ; **M** = une journée.
 - Une **fiche parent** regroupe un gros morceau découpé en petits tickets ; la fonction reste **cachée** jusqu'au dernier ticket (« rendre visible »), pour que le produit reste toujours en état de marche.
@@ -186,6 +186,7 @@ Chaque écran attend **deux feux verts de ta part** : les trois thèmes et l'ide
 | 029-d | Relecture de sécurité (ajouté le 2026-12-24, sans compte) | S | 027-x, 028-a |
 | 058 | Ne plus garder le fuseau horaire du client, qui ne sert à rien (deux PR ; ajouté par l'architecte le 2026-12-24) | S | 027-x |
 | 028 | Mise en production : nom de domaine, production, vrais comptes | S | 028-a, 028-b, 028-c, 012, 013, 021-z, 022-z, 025, 027-z, 033, 036, 037, 040-z ; tes comptes de production |
+| 061 | Reprise du projet par un autre agent : `AGENTS.md`, `README.md`, `docs/reprise.md` (documentation seule ; ajouté le 2026-12-29, décision 64) | S | aucune |
 | 029 | Vérification finale des sept points : essais réels et verdict | M | 029-a à 029-d, 020, 021-z, 022-z, 024, 026, 027-z, 032-z, 033 à 037, 040-z ; iPhone emprunté |
 
 ## Étape 11 — Ton administration et l'abonnement (fiche parent 059, ajoutée le 2026-12-28)

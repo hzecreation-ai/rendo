@@ -919,9 +919,9 @@ Noms exacts (workflow `CI`), tels qu'affichés par `gh pr checks N` et dans la p
 - `e2e partie 1/12` à `e2e partie 12/12` (douze vérifications)
 - `e2e`
 
-Depuis le 2026-12-23 (ticket 057) : **dix-sept vérifications** (neuf avant). Les cinq noms du ticket 031 restent tous ; s'y ajoutent le build des tests et les douze parties.
+Depuis le 2026-12-23 (ticket 057) : **dix-huit vérifications** (neuf avant), plus `captures-022c`, toujours sautée sur une PR. Les cinq noms du ticket 031 restent tous ; s'y ajoutent le build des tests et les douze parties.
 
-Attendre avec `gh pr checks N --watch`, puis relire la liste complète : **les dix-sept** doivent être présentes et `pass`, ou `skipping` pour toutes sauf `changes` quand la PR ne touche que la documentation (`changes` est alors `pass`). **Jamais de fusion sur « aucune vérification signalée »**, ni s'il en manque une.
+Attendre avec `gh pr checks N --watch`, puis relire la liste complète : **les dix-huit** doivent être présentes et `pass`, ou `skipping` pour toutes sauf `changes` quand la PR ne touche que la documentation (`changes` est alors `pass`). **Jamais de fusion sur « aucune vérification signalée »**, ni s'il en manque une.
 
 Si une vérification est rouge : ouvrir le run (lien dans `gh pr checks`), lire l'étape en échec ; si `e2e` est rouge, regarder quelle partie l'est et télécharger son artefact `rapport-e2e-partie-N`. Rejouer en local la même commande avant d'accuser le ticket (tableau des jobs). Pour une partie : depuis `e2e/`, `node scripts/split-tests.mjs --part N/12 --out <chemin absolu>/partie.txt`, puis `pnpm test:e2e --test-list=<chemin absolu>/partie.txt` (le plus souvent, relancer seulement le fichier en échec suffit : `pnpm --filter @rdv/e2e exec playwright test <fichier> --project=<projet>` après un `build:e2e`).
 

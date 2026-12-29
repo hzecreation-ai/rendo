@@ -256,6 +256,11 @@ Chaque décision est datée et garde les mots du porteur. En cas de contradictio
     2. Ensuite, le lien ne change jamais, y compris depuis « Votre compte ».
     3. Fait dans un petit ticket à part : 060.
 
+64. **Le projet peut être repris par un autre agent ou un autre LLM** (2026-12-29). Le porteur : « donc si par la suite, un autre agent ou autre llm, veut continuer sur ce projet ! ça va etre fluide ? » Le chef de projet propose un `AGENTS.md` qui renvoie vers `CLAUDE.md` ; le porteur : « comment ça un agent.md qui renvoi vers claude.md?  ça va etre quoi son contenu ? », puis « ok » à la version décrite. Donc :
+    1. `CLAUDE.md` reste la seule référence des règles, pour tout agent. `AGENTS.md` y renvoie et ne répète que les interdits et le démarrage.
+    2. `docs/reprise.md` dit l'état du projet, ce qui reste et comment travailler avec le porteur ; `README.md` présente le dépôt.
+    3. Ticket 061.
+
 ## Points pas encore tranchés
 - Le prix de l'abonnement (après les entretiens de terrain).
 - Les fonctionnalités au-delà de la première version.
