@@ -124,7 +124,11 @@ Conforme à la solution technique. `freezeSlug()` (périmètre du professionnel)
 
 **Contre-épreuve** : sans `FOR UPDATE`, l'essai « nom corrigé pendant l'ouverture de P4 » devient rouge.
 
-**Tests** (site construit, quatre navigateurs, aucun échec) : `retour-mise-en-route` 108 réussis ; P4, P9, P11 368 ; P2 et preuve du numéro 172 ; P3 et retours 212. `pnpm check` vert. Cas : `docs/tests.md`, partie 7.112.
+**Tests** (site construit, quatre navigateurs) : `retour-mise-en-route` 108 réussis ; P4, P9, P11 368 (36 sautés) ; P2 et preuve du numéro 172 (12 sautés) ; P3 et retours 212 (2 sautés), **1 échec**. `pnpm check` vert, 4 369 tests.
+
+L'échec : `creneaux-sans-visio.spec.ts`, CA8 du 059-r, où la salle de visio ne s'ouvre pas. Rejoué deux fois avec LiveKit local lancé : même échec. Les quatre premiers essais de `visio.spec.ts`, sans rapport avec ce ticket, échouent aussi sur ce poste : aucune salle ne s'y ouvre. À confirmer par la CI.
+
+Cas : `docs/tests.md`, partie 7.112.
 
 **Fichiers en plus de la liste** : `apps/web/src/pro-link-freeze.test.ts` (garde-fou).
 
