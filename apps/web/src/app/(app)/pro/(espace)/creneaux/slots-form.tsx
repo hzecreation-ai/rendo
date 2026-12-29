@@ -24,7 +24,6 @@ import {
   timeChoices,
 } from "@rdv/domain";
 import {
-  Fragment,
   type FormEvent,
   type ReactNode,
   type Ref,
@@ -524,7 +523,7 @@ export function SlotsForm({
                   </span>
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold wrap-anywhere">{labels.presets[presetId].label}</span>
-                    <span className="text-message text-text-muted wrap-anywhere">
+                    <span className="@container/detail text-message text-text-muted wrap-anywhere">
                       <PresetDetail text={labels.presets[presetId].detail} />
                     </span>
                   </span>
@@ -670,26 +669,21 @@ export function SlotsForm({
 /**
  * Jours et heures d'une proposition. Une plage passe entière à la ligne (recette PO du ticket 010) ; si elle est plus
  * large que la carte (320 px, police à 200 %), elle se coupe après le tiret (BUG-059) : `<wbr>` le permet sans changer
- * le texte. Les plages n'ont que des espaces insécables : chaque morceau entre deux espaces ordinaires est un mot, ou
- * une plage avec ce qui la touche.
+ * le texte. Seulement dans une carte étroite : isolée de la phrase arabe, une plage prend d'autres chiffres de la même
+ * police (thème « Encre »). Les plages n'ont que des espaces insécables, d'où le découpage aux espaces ordinaires.
  */
 function PresetDetail({ text }: { text: string }) {
-  return text.split(" ").map((part, index) => {
-    // Le tiret est suivi du gluon de mots, puis d'une espace insécable (`formatTimeRange`).
+  // Les mots restent dans un seul texte : coupé mot par mot, Chrome les colle dans le nom lu de la case.
+  return text.split(/([^ ]*\u2060[^ ]*)/).map((part, index) => {
     const joiner = part.indexOf("\u2060");
-    return (
-      <Fragment key={index}>
-        {index > 0 ? " " : null}
-        {joiner < 0 ? (
-          part
-        ) : (
-          <span className="inline-block">
-            {part.slice(0, joiner + 2)}
-            <wbr />
-            {part.slice(joiner + 2)}
-          </span>
-        )}
-      </Fragment>
+    return joiner < 0 ? (
+      part
+    ) : (
+      <span key={index} className="@max-[10em]/detail:inline-block">
+        {part.slice(0, joiner + 2)}
+        <wbr className="hidden @max-[10em]/detail:inline" />
+        {part.slice(joiner + 2)}
+      </span>
     );
   });
 }

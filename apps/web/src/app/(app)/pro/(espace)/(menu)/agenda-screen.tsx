@@ -602,11 +602,10 @@ export function AgendaScreen({
   );
 }
 
-/** Boutons des cartes vides : pleine largeur sur téléphone, largeur de leur texte sur ordinateur. */
 /**
- * Boutons de la carte. Les marges de la carte et du bouton ne grandissent pas avec la police, et se réduisent sous
- * 13 em de large : à 320 px et police à 200 %, « réservation » se coupait au milieu (BUG-059). À taille normale, ce
- * sont celles du bouton de base.
+ * Boutons des cartes vides : pleine largeur sur téléphone, largeur de leur texte sur ordinateur. Les marges de la carte
+ * et du bouton ne grandissent pas avec la police, et se réduisent sous 13 em de large : à 320 px et police à 200 %,
+ * « réservation » se coupait au milieu (BUG-059). À taille normale, ce sont celles du bouton de base.
  */
 const CARD_BUTTON_CLASSES =
   "w-full px-[clamp(12px,5vw,1.5rem)]! @max-[13em]/frame:px-[12px]! @min-[48em]/frame:w-auto";

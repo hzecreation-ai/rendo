@@ -97,3 +97,9 @@ Avec lui, le nom lu est correct en français et en arabe, et `heures-entieres` e
 **Contre-épreuves**, toutes rouges puis annulées : code de `develop` ; `<wbr>` retiré ; marges de la carte vide de l'agenda remises ; tri des liens retiré ; correction de « Réponse » retirée.
 
 **Non vérifié** : appareil réel, lecteur d'écran réel, `pnpm check` (laissé à la CI).
+
+### Corrections après la revue (29/12/2026)
+- **Nom lu des propositions** : correctif de la QA appliqué. Test ajouté à `heures-entieres` (fr et ar, taille normale, puis 320 px et 200 %) : rouge avant, vert après.
+- **Mineur 1** : corrigé à taille normale. Ce n'était pas une autre police : isolée dans son bloc, une plage n'avait plus de lettre arabe à côté d'elle, et la même police (« Encre ») dessinait d'autres chiffres. Les plages ne sont plus isolées que dans une carte étroite (moins de 10 em pour le texte). Cartes comparées au texte non découpé dans Chromium (320, 390 et 1 280 px, fr et ar, trois thèmes). En très grande police, la différence de dessin peut rester.
+- **Mineur 2** : un seul commentaire.
+- **Autres textes** : noms lus de l'agenda vide et de l'annulation vérifiés dans l'arbre d'accessibilité de Chrome, fr et ar : aucun mot collé (ces textes ne sont pas découpés, seules leurs marges changent).

@@ -187,3 +187,31 @@ for (const locale of ["fr", "ar"] as const) {
     },
   );
 }
+
+for (const [locale, name] of [
+  ["fr", /^En semaine, en journée Du lundi au vendredi, 9\sh\s–\u2060\s+12\sh et 14\sh\s–\u2060\s+18\sh$/],
+  [
+    "ar",
+    /^أيام الأسبوع، خلال النهار من الاثنين إلى الجمعة، \u206609:00\s–\u2060\s+12:00\u2069 و\u206614:00\s–\u2060\s+18:00\u2069$/,
+  ],
+] as const) {
+  test(
+    `${locale} : le nom lu d'une proposition garde ses mots séparés (BUG-059)`,
+    allOn("chromium-phone"),
+    async ({ page, baseURL }) => {
+      await signInReadyProfessional(page, { baseURL, locale, name: NAMES[locale] });
+      await open(page, SLOTS);
+      // Nom calculé par Chrome lui-même : celui de Playwright ne voit pas les mots collés.
+      const session = await page.context().newCDPSession(page);
+      const firstName = async () => {
+        const { nodes } = await session.send("Accessibility.getFullAXTree");
+        return String(nodes.find(({ role }) => role?.value === "checkbox")?.name?.value);
+      };
+      expect(await firstName()).toMatch(name);
+      // Carte étroite : les plages y sont isolées.
+      await page.setViewportSize({ width: 320, height: 640 });
+      await enlargeText(page);
+      expect(await firstName()).toMatch(name);
+    },
+  );
+}
